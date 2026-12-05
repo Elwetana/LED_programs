@@ -12,6 +12,8 @@ import os
 import os.path
 import re
 import zmq
+
+import animal_talk
 from typing import Dict, List, Union, TypedDict
 
 from PIL import Image as pillowImg
@@ -663,6 +665,10 @@ class LEDHttpHandler(BaseHTTPRequestHandler):
             self.load_saves(qq["folder"])
         else:
             self.wfile.write(('{"result":"error", "reason":"Unknown save command or missing parameters %s"}' % self.path).encode())
+
+    def do_POST(self):
+        if not animal_talk.serve_command(self):
+            self.send_error(404)
 
     def do_GET(self):
         # Send headers

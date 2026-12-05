@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animal Talk</title>
+<style>
+    * { box-sizing: border-box; }
+    body { font: 1.1rem system-ui, sans-serif; background: #10221c; color: #f1f8f3; margin: 0; }
+    main { max-width: 32rem; margin: 0 auto; padding: 1.5rem; }
+    a { color: #c9efda; }
+    button { font: inherit; padding: .8rem 1rem; border-radius: .65rem; cursor: pointer; }
+    #pad { width: 100%; min-height: 48vh; font-size: 3rem; font-weight: 700;
+           color: white; text-shadow: 0 1px 5px #000; border: 2px solid currentColor;
+           touch-action: manipulation; background: var(--note-colour); }
+    #pad:active { filter: brightness(1.3); }
+    #status { min-height: 2.8em; }
+    #leave { margin-top: 1rem; }
+</style>
+</head>
+<body>
+<main>
+    <a href="/">Tree controls</a>
+    <h1>Animal Talk</h1>
+    <p id="status" role="status">Connecting to the tree…</p>
+    <button id="join" hidden>Join</button>
+    <button id="start" hidden>Start prototype</button>
+    <button id="pad" hidden></button>
+    <button id="leave" hidden>Leave</button>
+</main>
+<script>
+    const status = document.getElementById("status");
+    const join = document.getElementById("join");
+    const start = document.getElementById("start");
+    const pad = document.getElementById("pad");
+    const leave = document.getElementById("leave");
+    let session = sessionStorage.getItem("animal_talk-player");
+    if (!session) {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        session = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+        sessionStorage.setItem("animal_talk-player", session);
+    }
+    let engaged = false;
+    let tapSequence = 0;
+
+    async function command(action) {
+        try {
+            const response = await fetch("/animal_talk/" + action, {
+                method: "POST",
+                headers: {"Content-Type": "application/octet-stream"},
+                body: session
+            });
+            return await response.json();
+        } catch {
+            return {result: "unavailable"};
+        }
+    }
+
+    function showResult(result) {
+        engaged = result.result === "ok";
+        join.hidden = engaged;
+        start.hidden = result.result !== "unavailable";
+        pad.hidden = leave.hidden = !engaged;
+        if (engaged) {
+            pad.textContent = result.note;
+            pad.setAttribute("aria-label", "Play " + result.note);
+            pad.style.setProperty("--note-colour", result.colour);
+        }
+        status.textContent = {
+            ok: "Tap to play your note.",
+            full: "Both player slots are taken.",
+            audio_unavailable: "The tree could not open the prototype audio.",
+            unavailable: "The prototype is offline or inactive.",
+            join_required: "Your session ended. Join to play again."
+        }[result.result] || "The tree could not join this session.";
+    }
+
+    async function connect(activate) {
+        start.disabled = join.disabled = true;
+        try {
+            if (activate) {
+                try {
+                    const response = await fetch("/source/ANIMAL_TALK", {cache: "no-store"});
+                    if (!response.ok) throw new Error("Source switch failed");
+                } catch {
+                    showResult({result: "unavailable"});
+                    return;
+                }
+            }
+            showResult(await command("join"));
+        } finally {
+            start.disabled = join.disabled = false;
+        }
+    }
+
+    async function tap() {
+        if (!engaged) return;
+        const sequence = ++tapSequence;
+        const result = await command("tap");
+        if (sequence !== tapSequence) return;
+        if (result.result !== "ok") showResult(result);
+    }
+
+    join.addEventListener("click", () => connect(false));
+    start.addEventListener("click", () => connect(true));
+    pad.addEventListener("pointerdown", event => {
+        if (event.button === 0) tap();
+    });
+    pad.addEventListener("click", event => {
+        if (event.detail === 0) tap(); // Keyboard and assistive technology activation
+    });
+    leave.addEventListener("click", async () => {
+        engaged = false;
+        ++tapSequence;
+        const result = await command("leave");
+        showResult(result.result === "ok" ? {result: "join_required"} : result);
+    });
+    connect(false);
+</script>
+</body>
+</html>
