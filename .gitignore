@@ -8,3 +8,5 @@ led_output.csv
 saves
 saves/*
 !http/include/*.svg
+/.vs/
+/.mypy_cache/

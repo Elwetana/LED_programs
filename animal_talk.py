@@ -7,9 +7,27 @@ from http import HTTPStatus
 import zmq
 
 
-ACTIONS = {"/animal_talk/" + action: action for action in ("join", "tap", "leave")}
+ACTIONS = {
+    "/animal_talk/" + action: action
+    for action in ("start", "join", "status", "tap", "leave", "demo", "tryout", "play", "report")
+}
 SESSION = re.compile(r"[0-9a-f]{32}")
 CONTROLLER = "tcp://127.0.0.1:5557"
+
+
+def _controller_request(message):
+    # Each HTTP handler owns its socket and drops it on timeout.
+    try:
+        with zmq.Context.instance().socket(zmq.REQ) as socket:
+            socket.linger = 0
+            socket.immediate = 1
+            socket.sndtimeo = 300
+            socket.rcvtimeo = 300
+            socket.connect(CONTROLLER)
+            socket.send_string(message)
+            return socket.recv_json()
+    except zmq.ZMQError:
+        return {"result": "unavailable"}
 
 
 def serve_command(handler):
@@ -28,26 +46,28 @@ def serve_command(handler):
         _reply(handler, HTTPStatus.BAD_REQUEST, {"result": "invalid"})
         return True
 
-    try:
-        # Each threaded HTTP request owns its socket and drops it on timeout.
-        with zmq.Context.instance().socket(zmq.REQ) as socket:
-            socket.linger = 0
-            socket.immediate = 1
-            socket.sndtimeo = 300
-            socket.rcvtimeo = 300
-            socket.connect(CONTROLLER)
-            socket.send_string(f"{action} {token}")
-            result = socket.recv_json()
-    except zmq.ZMQError:
-        _reply(handler, HTTPStatus.SERVICE_UNAVAILABLE, {"result": "unavailable"})
-        return True
+    if action == "report":
+        # Reports are available to joined players through the existing controller API.
+        result = _controller_request(f"status {token}")
+        if result["result"] == "ok":
+            result = _controller_request("report")
+    else:
+        result = _controller_request(f"{action} {token}")
 
     status = {
         "ok": HTTPStatus.OK,
+        "ignored": HTTPStatus.OK,
+        "pending": HTTPStatus.OK,
+        "complete": HTTPStatus.OK,
+        "cancelled": HTTPStatus.OK,
         "invalid": HTTPStatus.BAD_REQUEST,
         "full": HTTPStatus.CONFLICT,
         "join_required": HTTPStatus.CONFLICT,
+        "leader_only": HTTPStatus.FORBIDDEN,
+        "waiting_for_players": HTTPStatus.CONFLICT,
+        "wrong_phase": HTTPStatus.CONFLICT,
         "audio_unavailable": HTTPStatus.SERVICE_UNAVAILABLE,
+        "unavailable": HTTPStatus.SERVICE_UNAVAILABLE,
     }[result["result"]]
     _reply(handler, status, result)
     return True

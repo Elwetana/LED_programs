@@ -666,6 +666,12 @@ class LEDHttpHandler(BaseHTTPRequestHandler):
         else:
             self.wfile.write(('{"result":"error", "reason":"Unknown save command or missing parameters %s"}' % self.path).encode())
 
+    def log_request(self, code="-", size="-"):
+        # Keep the round logs readable while both phones poll for phase changes.
+        if self.path != "/animal_talk/status" or code != 200:
+            super().log_request(code, size)
+
+
     def do_POST(self):
         if not animal_talk.serve_command(self):
             self.send_error(404)
