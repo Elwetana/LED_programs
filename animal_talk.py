@@ -9,9 +9,15 @@ import zmq
 
 ACTIONS = {
     "/animal_talk/" + action: action
-    for action in ("start", "join", "status", "tap", "leave", "demo", "play", "report")
+    for action in ("start", "join", "status", "tap", "leave", "show", "teach", "vocabulary", "demo", "play", "cancel", "report")
+}
+CALIBRATION = {
+    "/animal_talk/calibration/palette": "calibration_palette",
+    "/animal_talk/calibration/preview": "calibration_preview",
+    "/animal_talk/calibration/stop": "calibration_stop",
 }
 SESSION = re.compile(r"[0-9a-f]{32}")
+COLOUR_PAIR = re.compile(r"[0-9a-fA-F]{6} [0-9a-fA-F]{6}")
 CONTROLLER = "tcp://127.0.0.1:5557"
 
 
@@ -30,8 +36,36 @@ def _controller_request(message):
         return {"result": "unavailable"}
 
 
+def _serve_calibration(handler, command):
+    preview = command == "calibration_preview"
+    expected_length = "13" if preview else "0"
+    if handler.headers.get("Content-Length", "0") != expected_length:
+        handler.close_connection = True
+        _reply(handler, HTTPStatus.BAD_REQUEST, {"result": "invalid"})
+        return
+    if preview:
+        colours = handler.rfile.read(13).decode("ascii", errors="replace")
+        if not COLOUR_PAIR.fullmatch(colours):
+            _reply(handler, HTTPStatus.BAD_REQUEST, {"result": "invalid"})
+            return
+        command += " " + colours
+
+    result = _controller_request(command)
+    status = {
+        "ok": HTTPStatus.OK,
+        "busy": HTTPStatus.CONFLICT,
+        "invalid": HTTPStatus.BAD_REQUEST,
+    }.get(result["result"], HTTPStatus.SERVICE_UNAVAILABLE)
+    _reply(handler, status, result)
+
+
 def serve_command(handler):
     """Return whether this request belonged to Animal Talk."""
+    calibration = CALIBRATION.get(handler.path)
+    if calibration:
+        _serve_calibration(handler, calibration)
+        return True
+
     action = ACTIONS.get(handler.path)
     if action is None:
         return False
@@ -66,6 +100,9 @@ def serve_command(handler):
         "leader_only": HTTPStatus.FORBIDDEN,
         "waiting_for_players": HTTPStatus.CONFLICT,
         "wrong_phase": HTTPStatus.CONFLICT,
+        "busy": HTTPStatus.CONFLICT,
+        "all_learned": HTTPStatus.CONFLICT,
+        "no_round": HTTPStatus.CONFLICT,
         "audio_unavailable": HTTPStatus.SERVICE_UNAVAILABLE,
         "unavailable": HTTPStatus.SERVICE_UNAVAILABLE,
     }[result["result"]]

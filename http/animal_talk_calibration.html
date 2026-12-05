@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animal Talk colour calibration</title>
+<style>
+    * { box-sizing: border-box; }
+    body { font: 1rem system-ui, sans-serif; background: #10221c; color: #f1f8f3; margin: 0; }
+    main { max-width: 40rem; margin: 0 auto; padding: 1.5rem; }
+    a { color: #c9efda; }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    button, select, input { font: inherit; }
+    button, select, input { border-radius: .45rem; padding: .5rem .75rem; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; }
+    #status { min-height: 1.5em; }
+    .palette { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .swatch { display: inline-flex; gap: .4rem; align-items: center; }
+    .chip { display: inline-block; flex: none; width: 1.2rem; height: 1.2rem;
+            border: 1px solid #525952; border-radius: .2rem; }
+    .picker { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .65rem 0; }
+    .picker input { padding: 0; width: 2rem; height: 2rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+    output, .rgb { font: .9rem ui-monospace, monospace; }
+    [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+    <a href="/animal_talk.html">Animal Talk</a>
+    <h1>Colour calibration</h1>
+    <button id="load" type="button">Reload palettes</button>
+    <p id="status" role="status">Loading palettes…</p>
+    <fieldset id="controls" hidden>
+        <h2>Rhythm</h2>
+        <div id="rhythm" class="palette"></div>
+        <h2>Language</h2>
+        <div id="language" class="palette"></div>
+        <h2>Custom preview</h2>
+        <label><input id="alternating" type="checkbox"> Alternate colours in blocks</label>
+        <p id="settings"></p>
+        <div class="picker">
+            <label for="first">First colour</label>
+            <input id="first" type="color" value="#2674ff">
+            <select id="first-swatch" aria-label="First colour from palette"></select>
+            <output id="first-rgb" for="first"></output>
+        </div>
+        <div class="picker" id="second-row" hidden>
+            <label for="second">Second colour</label>
+            <input id="second" type="color" value="#ff4526">
+            <select id="second-swatch" aria-label="Second colour from palette"></select>
+            <output id="second-rgb" for="second"></output>
+        </div>
+        <div class="actions">
+            <button id="preview">Preview on tree</button>
+            <button id="stop">Stop preview</button>
+        </div>
+    </fieldset>
+</main>
+<script>
+    const byId = id => document.getElementById(id);
+    const load = byId("load");
+    const status = byId("status");
+    const controls = byId("controls");
+    const alternating = byId("alternating");
+    const first = byId("first");
+    const second = byId("second");
+    let busy = false;
+    let blockLength;
+    let previewMs;
+
+    async function command(action, body, success) {
+        if (busy) return;
+        busy = true;
+        controls.disabled = load.disabled = true;
+        try {
+            const response = await fetch("/animal_talk/calibration/" + action, {
+                method: "POST",
+                headers: {"Content-Type": "text/plain"},
+                body
+            });
+            const result = await response.json();
+            if (result.result === "ok") {
+                success(result);
+            } else {
+                if (action === "palette") controls.hidden = true;
+                status.textContent = {
+                    audio_unavailable: "Animal Talk could not load its configuration or audio.",
+                    unavailable: "Start Animal Talk on the tree, then reload the palettes.",
+                    busy: "The tree is running a clue or lesson. Try again when it is idle."
+                }[result.result] || "The tree rejected the request.";
+            }
+        } catch {
+            status.textContent = "Could not reach the calibration controls.";
+        } finally {
+            busy = false;
+            controls.disabled = load.disabled = false;
+        }
+    }
+
+    function iniRgb(rgb) {
+        return "0x" + rgb.slice(1).toUpperCase();
+    }
+
+    function showEditor() {
+        byId("second-row").hidden = !alternating.checked;
+        byId("first-rgb").textContent = iniRgb(first.value);
+        byId("second-rgb").textContent = iniRgb(second.value);
+    }
+
+    function preview(a, b) {
+        command("preview", a.slice(1) + " " + b.slice(1), () => {
+            status.textContent = "Showing " + (a === b ? iniRgb(a) : iniRgb(a) + " and " + iniRgb(b)) +
+                " for " + previewMs / 1000 + " seconds.";
+        });
+    }
+
+    function fillPalette(id, colours, label) {
+        byId(id).replaceChildren();
+        for (const colour of colours) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "swatch";
+            const chip = document.createElement("span");
+            chip.className = "chip";
+            chip.style.backgroundColor = colour.rgb;
+            chip.setAttribute("aria-hidden", "true");
+            const rgb = document.createElement("span");
+            rgb.className = "rgb";
+            rgb.textContent = iniRgb(colour.rgb);
+            button.append(chip, colour.name, rgb);
+            button.addEventListener("click", () => preview(colour.rgb, colour.rgb));
+            byId(id).append(button);
+
+            for (const slot of ["first", "second"]) {
+                const option = new Option(label + " · " + colour.name, colour.rgb);
+                byId(slot + "-swatch").add(option);
+            }
+        }
+    }
+
+    function loadPalettes() {
+        command("palette", "", result => {
+            blockLength = result.block_length;
+            previewMs = result.preview_ms;
+            for (const slot of ["first", "second"]) {
+                byId(slot + "-swatch").replaceChildren(new Option("Custom", ""));
+            }
+            fillPalette("rhythm", result.rhythm, "Rhythm");
+            fillPalette("language", result.language, "Language");
+            first.value = result.rhythm[0].rgb;
+            second.value = result.rhythm[1].rgb;
+            showEditor();
+            byId("settings").textContent = "Using " + blockLength + " LEDs per block.";
+            controls.hidden = false;
+            status.textContent = "Tap a swatch for a solid preview, or choose your own colours below.";
+        });
+    }
+
+    for (const slot of ["first", "second"]) {
+        const input = byId(slot);
+        const select = byId(slot + "-swatch");
+        select.addEventListener("change", () => {
+            if (select.value) input.value = select.value;
+            showEditor();
+        });
+        input.addEventListener("input", () => {
+            select.value = "";
+            showEditor();
+        });
+    }
+    load.addEventListener("click", loadPalettes);
+    alternating.addEventListener("change", showEditor);
+    byId("preview").addEventListener("click", () => preview(first.value, alternating.checked ? second.value : first.value));
+    byId("stop").addEventListener("click", () => command("stop", "", () => {
+        status.textContent = "Preview stopped.";
+    }));
+
+    loadPalettes();
+</script>
+</body>
+</html>

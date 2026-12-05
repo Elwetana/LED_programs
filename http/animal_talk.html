@@ -16,7 +16,13 @@
     #pad:active { filter: brightness(1.3); }
     #status { min-height: 2.8em; }
     #leave { margin-top: 1rem; }
-    #prompts { margin-bottom: .75rem; }
+    #prompts, #actions { margin-bottom: .75rem; }
+    #vocabulary { margin-top: 1rem; }
+    #vocabulary summary { cursor: pointer; }
+    #words { padding-left: 1.25rem; }
+    #words li { margin: .4rem 0; }
+    .swatch { display: inline-block; width: 1rem; height: 1rem; border: 1px solid currentColor;
+              border-radius: .2rem; margin-right: .25rem; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -25,12 +31,23 @@
     <h1>Animal Talk</h1>
     <p id="status" role="status">Connecting to the tree…</p>
     <button id="join" hidden>Join</button>
-    <button id="start" hidden>Start minigame</button>
+    <button id="start" hidden>Start Animal Talk</button>
+    <div id="actions" hidden>
+        <button id="show">Show</button>
+        <button id="teach">Teach</button>
+    </div>
+    <p id="notice" role="status" hidden></p>
     <div id="prompts" hidden>
         <button id="demo">Play demonstration</button>
         <button id="play" hidden>Let's play</button>
+        <button id="cancel">End lesson</button>
     </div>
     <button id="pad" hidden></button>
+    <details id="vocabulary" hidden>
+        <summary>Vocabulary</summary>
+        <p id="words-empty">You haven’t learned any words yet.</p>
+        <ul id="words"></ul>
+    </details>
     <button id="leave" hidden>Leave</button>
 </main>
 <script>
@@ -42,6 +59,14 @@
     const prompts = document.getElementById("prompts");
     const demo = document.getElementById("demo");
     const play = document.getElementById("play");
+    const actions = document.getElementById("actions");
+    const show = document.getElementById("show");
+    const teach = document.getElementById("teach");
+    const cancel = document.getElementById("cancel");
+    const notice = document.getElementById("notice");
+    const vocabulary = document.getElementById("vocabulary");
+    const words = document.getElementById("words");
+    const wordsEmpty = document.getElementById("words-empty");
     let session = sessionStorage.getItem("animal_talk-player");
     if (!session) {
         const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -54,6 +79,8 @@
     let revision = 0;
     let reportedRound = "0";
     let reporting = false;
+    let vocabularyRevision = -1;
+    let vocabularyLoading = false;
 
     async function command(action) {
         try {
@@ -91,10 +118,13 @@
             state = null;
             join.hidden = false;
             start.hidden = result.result !== "unavailable";
-            pad.hidden = leave.hidden = prompts.hidden = true;
+            pad.hidden = leave.hidden = prompts.hidden = actions.hidden = vocabulary.hidden = true;
+            vocabulary.open = false;
+            vocabularyRevision = -1;
+            words.replaceChildren();
             statusMessage.textContent = {
-                full: "Both player slots are taken.",
-                audio_unavailable: "The tree could not open the prototype audio.",
+                full: "All six player slots are taken.",
+                audio_unavailable: "The tree could not load Animal Talk’s configuration or audio.",
                 unavailable: "Animal Talk is offline or inactive.",
                 join_required: "Your session ended. Join to play again."
             }[result.result] || "The tree could not join this session.";
@@ -104,40 +134,93 @@
         state = result;
         logRound(state);
         const phase = state.phase;
-        join.hidden = true;
-        start.hidden = state.has_leader;
-        pad.hidden = leave.hidden = false;
-        // Let taps reach the controller at the first response beat even before the next status poll.
-        pad.disabled = phase === "demo";
+        join.hidden = start.hidden = true;
+        pad.hidden = leave.hidden = actions.hidden = vocabulary.hidden = false;
+        // Count-in taps still reach the controller as the first beat starts.
+        pad.disabled = ["demo", "showing", "reveal", "calibration"].includes(phase) ||
+            (["count_in", "response"].includes(phase) && !state.part_of_lesson);
         pad.textContent = state.note;
         pad.setAttribute("aria-label", "Play " + state.note);
         pad.style.setProperty("--note-colour", state.colour);
 
-        const showPrompts = state.leader && ["lobby", "ready", "result"].includes(phase);
+        const showPrompts = state.leader && ["lesson", "ready", "result"].includes(phase);
         prompts.hidden = !showPrompts;
-        demo.textContent = phase === "lobby" ? "Play demonstration" : "Show again";
-        play.hidden = phase === "lobby";
-        demo.disabled = play.disabled = state.players < 2;
-        statusMessage.textContent = state.players < 2 ? "Waiting for a second player. Try your note." : {
-            lobby: "Try your note on the tree.",
+        demo.textContent = phase === "lesson" ? "Play demonstration" : "Show again";
+        play.textContent = phase === "result" ? "Try again" : "Let's play";
+        play.hidden = phase === "lesson";
+        show.disabled = phase !== "lobby";
+        teach.disabled = phase !== "lobby" || !state.can_teach || state.learned === state.vocabulary_total;
+        statusMessage.textContent = {
+            lobby: state.learned === state.vocabulary_total ? "You’ve learned every word. You can still ask the tree to Show the clue." :
+                state.players < 2 ? "Try your note or ask the tree to Show the clue. Teach needs at least two players." :
+                !state.can_teach ? "There’s no lesson configured for this group size." :
+                "Try your note, Show the clue, or ask the tree to Teach a word.",
+            lesson: state.leader ? "Try your note, then play the demonstration." : "Try your note while the leader gets ready.",
             demo: "Watch and listen to the demonstration.",
             ready: "Demonstration complete.",
-            count_in: "Listen for four ticks. Start with the backing track.",
-            response: "Your turn.",
-            result: "Round complete."
+            count_in: state.part_of_lesson ? "Listen for four ticks. Start with the backing track." : "A lesson is in progress. You can play in the next one.",
+            response: state.part_of_lesson ? "Your turn." : "A lesson is in progress. You can play in the next one.",
+            result: "Some notes were missed. You can hear the demonstration or try again.",
+            showing: "Watch the tree for the clue.",
+            reveal: "You learned a new word. Watch and listen to the tree.",
+            calibration: "Palette preview in progress."
         }[phase];
+        updateVocabulary();
     }
+
+    async function updateVocabulary() {
+        if (!vocabulary.open || !state || vocabularyLoading || vocabularyRevision === state.learned) return;
+        vocabularyLoading = true;
+        const before = revision;
+        try {
+            const result = await command("vocabulary");
+            if (before !== revision || !state || result.result !== "ok") return;
+            vocabularyRevision = result.learned;
+            words.replaceChildren();
+            wordsEmpty.hidden = result.words.length > 0;
+            for (const word of result.words) {
+                const item = document.createElement("li");
+                const solid = word.colours[0].rgb === word.colours[1].rgb;
+                for (const colour of solid ? word.colours.slice(0, 1) : word.colours) {
+                    const swatch = document.createElement("span");
+                    swatch.className = "swatch";
+                    swatch.style.backgroundColor = colour.rgb;
+                    swatch.setAttribute("aria-hidden", "true");
+                    item.append(swatch);
+                }
+                const names = solid ? word.colours[0].name : word.colours.map(colour => colour.name).join(" + ");
+                const gloss = document.createElement("strong");
+                gloss.textContent = word.gloss;
+                item.append(gloss, " (" + names + ")");
+                words.append(item);
+            }
+        } finally {
+            vocabularyLoading = false;
+        }
+    }
+
+    const commandErrors = {
+        wrong_phase: "That action is unavailable right now.",
+        waiting_for_players: "Teach needs at least two joined players.",
+        leader_only: "The lesson leader controls the demonstration and response.",
+        busy: "The tree is busy. Wait until it’s ready.",
+        all_learned: "You’ve already learned every word.",
+        no_round: "There’s no lesson configured for this group size."
+    };
 
     async function run(action) {
         if (busy) return;
         busy = true;
         ++revision;
+        notice.hidden = true;
         try {
             const result = await command(action);
             if (action === "leave" && result.result === "ok") {
                 showState({result: "join_required"});
-            } else if (["wrong_phase", "waiting_for_players", "leader_only"].includes(result.result)) {
+            } else if (Object.hasOwn(commandErrors, result.result)) {
                 showState(await command("status"));
+                notice.textContent = commandErrors[result.result];
+                notice.hidden = false;
             } else {
                 showState(result);
             }
@@ -148,10 +231,6 @@
 
     async function activate() {
         if (busy) return;
-        if (state) {
-            await run("start");
-            return;
-        }
         busy = true;
         ++revision;
         try {
@@ -189,6 +268,10 @@
     start.addEventListener("click", activate);
     demo.addEventListener("click", () => run("demo"));
     play.addEventListener("click", () => run("play"));
+    show.addEventListener("click", () => run("show"));
+    teach.addEventListener("click", () => run("teach"));
+    cancel.addEventListener("click", () => run("cancel"));
+    vocabulary.addEventListener("toggle", updateVocabulary);
     leave.addEventListener("click", () => run("leave"));
     pad.addEventListener("pointerdown", event => {
         if (event.button === 0) tap();
