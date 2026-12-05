@@ -17,6 +17,7 @@ CALIBRATION = {
     "/animal_talk/calibration/stop": "calibration_stop",
 }
 SESSION = re.compile(r"[0-9a-f]{32}")
+WORD_ROUTE = re.compile(r"/animal_talk/word/([A-Za-z0-9_-]{1,23})")
 COLOUR_PAIR = re.compile(r"[0-9a-fA-F]{6} [0-9a-fA-F]{6}")
 CONTROLLER = "tcp://127.0.0.1:5557"
 
@@ -66,7 +67,8 @@ def serve_command(handler):
         _serve_calibration(handler, calibration)
         return True
 
-    action = ACTIONS.get(handler.path)
+    word = WORD_ROUTE.fullmatch(handler.path)
+    action = "word:" + word[1] if word else ACTIONS.get(handler.path)
     if action is None:
         return False
 
@@ -103,6 +105,7 @@ def serve_command(handler):
         "busy": HTTPStatus.CONFLICT,
         "all_learned": HTTPStatus.CONFLICT,
         "no_round": HTTPStatus.CONFLICT,
+        "word_not_learned": HTTPStatus.NOT_FOUND,
         "audio_unavailable": HTTPStatus.SERVICE_UNAVAILABLE,
         "unavailable": HTTPStatus.SERVICE_UNAVAILABLE,
     }[result["result"]]

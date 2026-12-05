@@ -21,6 +21,7 @@
     #vocabulary summary { cursor: pointer; }
     #words { padding-left: 1.25rem; }
     #words li { margin: .4rem 0; }
+    #words button { margin-left: .5rem; padding: .3rem .6rem; }
     .swatch { display: inline-block; width: 1rem; height: 1rem; border: 1px solid currentColor;
               border-radius: .2rem; margin-right: .25rem; vertical-align: middle; }
 </style>
@@ -135,10 +136,10 @@
         logRound(state);
         const phase = state.phase;
         join.hidden = start.hidden = true;
-        pad.hidden = leave.hidden = actions.hidden = vocabulary.hidden = false;
+        leave.hidden = actions.hidden = vocabulary.hidden = false;
+        pad.hidden = !state.part_of_lesson;
         // Count-in taps still reach the controller as the first beat starts.
-        pad.disabled = ["demo", "showing", "reveal", "calibration"].includes(phase) ||
-            (["count_in", "response"].includes(phase) && !state.part_of_lesson);
+        pad.disabled = pad.hidden || phase === "demo";
         pad.textContent = state.note;
         pad.setAttribute("aria-label", "Play " + state.note);
         pad.style.setProperty("--note-colour", state.colour);
@@ -150,11 +151,12 @@
         play.hidden = phase === "lesson";
         show.disabled = phase !== "lobby";
         teach.disabled = phase !== "lobby" || !state.can_teach || state.learned === state.vocabulary_total;
+        for (const button of words.querySelectorAll("button")) button.disabled = phase !== "lobby";
         statusMessage.textContent = {
-            lobby: state.learned === state.vocabulary_total ? "You’ve learned every word. You can still ask the tree to Show the clue." :
-                state.players < 2 ? "Try your note or ask the tree to Show the clue. Teach needs at least two players." :
+            lobby: state.learned === state.vocabulary_total ? "You’ve learned every word. Show the clue or revisit a learned sign." :
+                state.players < 2 ? "You can show the clue or a learned sign. Teach needs at least two players." :
                 !state.can_teach ? "There’s no lesson configured for this group size." :
-                "Try your note, Show the clue, or ask the tree to Teach a word.",
+                "Show the clue, Teach a word, or revisit a learned sign in Vocabulary.",
             lesson: state.leader ? "Try your note, then play the demonstration." : "Try your note while the leader gets ready.",
             demo: "Watch and listen to the demonstration.",
             ready: "Demonstration complete.",
@@ -163,6 +165,7 @@
             result: "Some notes were missed. You can hear the demonstration or try again.",
             showing: "Watch the tree for the clue.",
             reveal: "You learned a new word. Watch and listen to the tree.",
+            word_preview: "Watch the tree for the learned sign.",
             calibration: "Palette preview in progress."
         }[phase];
         updateVocabulary();
@@ -191,7 +194,13 @@
                 const names = solid ? word.colours[0].name : word.colours.map(colour => colour.name).join(" + ");
                 const gloss = document.createElement("strong");
                 gloss.textContent = word.gloss;
-                item.append(gloss, " (" + names + ")");
+                const replay = document.createElement("button");
+                replay.type = "button";
+                replay.textContent = "Show on tree";
+                replay.setAttribute("aria-label", "Show " + word.gloss + " on the tree");
+                replay.disabled = state.phase !== "lobby";
+                replay.addEventListener("click", () => run("word/" + encodeURIComponent(word.id)));
+                item.append(gloss, " (" + names + ")", replay);
                 words.append(item);
             }
         } finally {
@@ -205,7 +214,8 @@
         leader_only: "The lesson leader controls the demonstration and response.",
         busy: "The tree is busy. Wait until it’s ready.",
         all_learned: "You’ve already learned every word.",
-        no_round: "There’s no lesson configured for this group size."
+        no_round: "There’s no lesson configured for this group size.",
+        word_not_learned: "This word is unavailable."
     };
 
     async function run(action) {
@@ -257,7 +267,7 @@
     }
 
     async function tap() {
-        if (!state || busy || pad.disabled) return;
+        if (!state || busy || pad.hidden || pad.disabled) return;
         const before = revision;
         const result = await command("tap");
         if (result.tap) console.info("Animal Talk tap", result);
