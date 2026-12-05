@@ -9,7 +9,7 @@ import zmq
 
 ACTIONS = {
     "/animal_talk/" + action: action
-    for action in ("start", "join", "status", "tap", "leave", "demo", "tryout", "play", "report")
+    for action in ("start", "join", "status", "tap", "leave", "demo", "play", "report")
 }
 SESSION = re.compile(r"[0-9a-f]{32}")
 CONTROLLER = "tcp://127.0.0.1:5557"

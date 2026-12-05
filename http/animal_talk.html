@@ -28,7 +28,6 @@
     <button id="start" hidden>Start minigame</button>
     <div id="prompts" hidden>
         <button id="demo">Play demonstration</button>
-        <button id="tryout" hidden>Tryout</button>
         <button id="play" hidden>Let's play</button>
     </div>
     <button id="pad" hidden></button>
@@ -42,7 +41,6 @@
     const leave = document.getElementById("leave");
     const prompts = document.getElementById("prompts");
     const demo = document.getElementById("demo");
-    const tryout = document.getElementById("tryout");
     const play = document.getElementById("play");
     let session = sessionStorage.getItem("animal_talk-player");
     if (!session) {
@@ -109,22 +107,21 @@
         join.hidden = true;
         start.hidden = state.has_leader;
         pad.hidden = leave.hidden = false;
-        pad.disabled = !["tryout", "practice", "count_in", "response"].includes(phase);
+        // Let taps reach the controller at the first response beat even before the next status poll.
+        pad.disabled = phase === "demo";
         pad.textContent = state.note;
         pad.setAttribute("aria-label", "Play " + state.note);
         pad.style.setProperty("--note-colour", state.colour);
 
-        const showPrompts = state.leader && ["tryout", "ready", "practice", "result"].includes(phase);
+        const showPrompts = state.leader && ["lobby", "ready", "result"].includes(phase);
         prompts.hidden = !showPrompts;
-        demo.textContent = phase === "tryout" ? "Play demonstration" : "Show again";
-        tryout.hidden = phase !== "ready" && phase !== "result";
-        play.hidden = phase === "tryout";
+        demo.textContent = phase === "lobby" ? "Play demonstration" : "Show again";
+        play.hidden = phase === "lobby";
         demo.disabled = play.disabled = state.players < 2;
         statusMessage.textContent = state.players < 2 ? "Waiting for a second player. Try your note." : {
-            tryout: "Try your note on the tree.",
+            lobby: "Try your note on the tree.",
             demo: "Watch and listen to the demonstration.",
             ready: "Demonstration complete.",
-            practice: "Try your note on the tree.",
             count_in: "Listen for four ticks. Start with the backing track.",
             response: "Your turn.",
             result: "Round complete."
@@ -191,7 +188,6 @@
     join.addEventListener("click", () => run("join"));
     start.addEventListener("click", activate);
     demo.addEventListener("click", () => run("demo"));
-    tryout.addEventListener("click", () => run("tryout"));
     play.addEventListener("click", () => run("play"));
     leave.addEventListener("click", () => run("leave"));
     pad.addEventListener("pointerdown", event => {
