@@ -75,7 +75,7 @@ def _serve_tool(handler, command):
     _reply_result(handler, _controller_request(command))
 
 
-def serve_command(handler):
+def serve_post(handler):
     """Return whether this request belonged to Animal Talk."""
     tool = TOOL_COMMANDS.get(handler.path)
     if tool:
@@ -105,6 +105,8 @@ def serve_command(handler):
     else:
         result = _controller_request(f"{action} {token}")
 
+    if action == "status" and result["result"] == "ok":
+        handler.quiet_request = True
     _reply_result(handler, result)
     return True
 

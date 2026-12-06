@@ -1,3 +1,6 @@
+from pathlib import Path
+
+
 passwords = {
     "LVL0": "heslo",
     "LVL1": "Na konci duhy",
@@ -6,7 +9,7 @@ passwords = {
     "LVL4": "jako z vody"
 }
 
-with open("message.html", "r", encoding='UTF8') as f_in:
+with Path(__file__).with_name("message.html").open(encoding="utf-8") as f_in:
     lines = f_in.readlines()
 
 password = []

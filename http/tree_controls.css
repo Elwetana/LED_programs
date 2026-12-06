@@ -1,0 +1,179 @@
+:root {
+    color-scheme: dark;
+    font-family: system-ui, sans-serif;
+    --tree-bg: #101914;
+    --tree-surface: #18251e;
+    --tree-raised: #203128;
+    --tree-line: #35493d;
+    --tree-ink: #edf5ee;
+    --tree-muted: #a9bdaf;
+    --tree-accent: #bbdf9e;
+    --tree-focus: #d3ecb7;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+    min-height: 100vh;
+    margin: 0;
+    color: var(--tree-ink);
+    background: radial-gradient(ellipse at 32% -12%, #263b2d 0%, var(--tree-bg) 55%);
+}
+button, input { font: inherit; }
+button, .control-link {
+    min-height: 2.75rem;
+    padding: .56rem .95rem;
+    border: 1px solid var(--tree-line);
+    border-radius: .7rem;
+    background: var(--tree-raised);
+    color: var(--tree-ink);
+    cursor: pointer;
+}
+button:hover, .control-link:hover { border-color: #70917a; background: #294235; }
+button:disabled { opacity: .48; cursor: default; }
+:focus-visible { outline: 2px solid var(--tree-focus); outline-offset: 3px; }
+.tree-shell { width: min(100%, 72rem); margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem) 2.5rem; }
+.tree-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.25rem 2rem;
+    padding-bottom: 1.45rem;
+    border-bottom: 1px solid var(--tree-line);
+}
+.tree-header h1, .tree-mode-screen h1 {
+    margin: 0;
+    font-size: clamp(2.1rem, 6vw, 3.65rem);
+    font-weight: 720;
+    letter-spacing: -.055em;
+    line-height: 1.08;
+}
+.tree-now {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: .6rem;
+    align-items: center;
+    color: var(--tree-muted);
+    font-size: .79rem;
+    line-height: 1.35;
+}
+.tree-now::before {
+    content: "";
+    grid-row: span 2;
+    width: .56rem;
+    height: .56rem;
+    border-radius: 50%;
+    background: var(--tree-accent);
+    box-shadow: 0 0 0 .23rem #bbdf9e22;
+}
+.tree-now strong { grid-column: 2; color: var(--tree-ink); font-size: .98rem; font-weight: 650; }
+.tree-layout { display: grid; gap: 1.8rem; margin-block: 1.65rem 2rem; }
+.source-section + .source-section { margin-top: 1.45rem; }
+.source-section h2, .tree-workspace h2 { margin: 0 0 .7rem; font-size: 1.1rem; letter-spacing: -.016em; }
+.source-grid {
+    display: grid;
+    gap: .55rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.7rem), 1fr));
+}
+.source-choice {
+    --source-accent: var(--tree-accent);
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-height: 3.25rem;
+    padding: .55rem .65rem;
+    text-align: left;
+    line-height: 1.2;
+    font-size: .94rem;
+    font-weight: 580;
+    background: var(--tree-surface);
+}
+.source-choice::before {
+    content: "";
+    flex: none;
+    width: .4rem;
+    height: 1.05rem;
+    border-radius: 1rem;
+    background: var(--source-accent);
+}
+button[aria-pressed="true"] { border-color: var(--tree-accent); background: #2b4031; }
+.source-choice[aria-pressed="true"] { border-color: var(--source-accent); }
+.tree-workspace, .tree-settings {
+    border: 1px solid var(--tree-line);
+    border-radius: .95rem;
+    background: var(--tree-surface);
+}
+.tree-workspace { align-self: start; padding: 1.05rem; }
+.preset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+.preset-grid button { padding: .48rem .6rem; font-size: .89rem; text-align: left; }
+.mode-form { display: grid; gap: .65rem; }
+.preset-grid + .mode-form, .preset-grid + div, .mode-form + .control-link { margin-top: 1rem; }
+.mode-form label { display: grid; gap: .35rem; color: var(--tree-muted); font-size: .9rem; }
+.mode-form input {
+    width: 100%;
+    min-height: 2.65rem;
+    padding: .45rem .65rem;
+    border: 1px solid var(--tree-line);
+    border-radius: .55rem;
+    background: var(--tree-bg);
+    color: var(--tree-ink);
+}
+.mode-form button { justify-self: start; }
+.colour-wheel { min-height: 11rem; padding: .2rem; }
+.control-link { display: inline-flex; align-items: center; text-decoration: none; }
+.tree-settings { padding: .75rem 1rem; }
+.tree-settings summary { padding: .25rem 0; cursor: pointer; font-weight: 630; }
+.tree-settings[open] summary { margin-bottom: .7rem; }
+.tree-system { color: var(--tree-muted); font-size: .85rem; }
+.tree-system table { margin-top: .75rem; border-spacing: 0 .35rem; }
+.tree-system td { padding-right: .65rem; }
+.colour-config-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.config-palette {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .65rem;
+}
+.config-palette:empty { display: none; }
+.config-palette fieldset {
+    min-width: 0;
+    margin: .85rem 0 0;
+    border: 1px solid var(--tree-line);
+    border-radius: .65rem;
+}
+.config-swatch {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-block: .35rem;
+    font-size: .85rem;
+}
+.config-swatch label { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: .45rem; }
+.config-swatch input[type="color"] { flex: none; width: 2rem; height: 1.65rem; padding: 0; }
+.config-swatch input[type="text"] {
+    flex: none;
+    width: 5rem;
+    padding: .3rem .4rem;
+    border: 1px solid var(--tree-line);
+    border-radius: .4rem;
+    background: var(--tree-bg);
+    color: var(--tree-ink);
+    font-family: ui-monospace, monospace;
+}
+.config-result { color: var(--tree-accent); }
+.tree-error { padding: .75rem; border: 1px solid #ca8272; border-radius: .55rem; background: #472b27; }
+.tree-mode-screen { width: min(100%, 36rem); margin: 0 auto; padding: 1.4rem clamp(1rem, 5vw, 2rem) 2rem; }
+.tree-mode-screen h1 { margin: 1.15rem 0; }
+.tree-back::before { content: "‹"; margin-right: .42rem; font-size: 1.2em; }
+@media (min-width: 720px) {
+    .tree-layout:has(.tree-workspace:not([hidden])) {
+        grid-template-columns: minmax(0, 1fr) minmax(16rem, .5fr);
+    }
+}
+@media (max-width: 719px) {
+    .tree-workspace { grid-row: 1; }
+}
+@media (max-width: 479px) {
+    .tree-shell { padding-top: 1.2rem; }
+    .tree-header { gap: .9rem 1rem; }
+    .source-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

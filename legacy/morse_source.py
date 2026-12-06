@@ -1,5 +1,6 @@
 from basic_source import  BasicSource
 import sys
+from pathlib import Path
 
 
 class MorseChar:
@@ -35,7 +36,7 @@ class MorseSource(BasicSource):
     def __init__(self, ts, output_type):
         super().__init__(ts, output_type)
         self.text = "AHOJ URSULO"
-        ffont = open("font_5x7.bmp", "rb")
+        ffont = Path(__file__).with_name("font_5x7.bmp").open("rb")
         ffont.seek(0x0A)
         buf = ffont.read(4)
         offset = buf[0] | buf[1] << 8 | buf[2] << 16 | buf[3] << 24

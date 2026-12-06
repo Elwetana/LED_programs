@@ -7,10 +7,10 @@ more than ~8 fps. So in the end I rewrote the source algorithms in plain C, you 
 in the repository https://github.com/Elwetana/LED_controller. The maximum framerate of the C implementation is 
 about 100 fps, so the difference is the cost of Python's user-friendliness.
 
-The Pyton programs are still useful, though. There are two main things:
+The [HTTP server](http_server.py) serves the controls in `http/` and communicates with LED_controller over
+ZeroMQ. Its source adapters, [Animal Talk](animal_talk.py) and [LED Painter](tree_painter.py), also live in
+the project root.
 
-* HTTP server (including HTML file) that is used to control the leds. For communication between this server
-  and LED controller I am using ZeroMQ.
-  
-* led_sky_and_fire.py: this is useful for prototyping new sources, it can show the results either on fake
-  LED display, on a graph or write to a file (this is useful for comparing animation on Python and C).
+The original standalone Python tools are in [`legacy/`](legacy/). Run
+`python legacy/led_sky_and_fire.py` from the project root to use the prototype. It can display results
+on a simulated LED strip or a graph, or write them to a file for comparison with the C implementation.

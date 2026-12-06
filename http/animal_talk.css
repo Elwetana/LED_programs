@@ -8,8 +8,22 @@ body.animal-talk-page {
 .animal-talk-page a { color: #c9efda; }
 animal-talk-panel { display: block; }
 #animal-talk { box-sizing: border-box; max-width: 32rem; margin: 0 auto; }
-#animal-talk button { box-sizing: border-box; font: inherit; padding: .8rem 1rem; border-radius: .65rem; cursor: pointer; }
-#animal-talk [hidden] { display: none; }
+#animal-talk button {
+    box-sizing: border-box;
+    font: inherit;
+    padding: .7rem 1rem;
+    border: 1px solid #496052;
+    border-radius: .7rem;
+    background: #23392d;
+    color: #edf5ee;
+    cursor: pointer;
+}
+#animal-talk button:hover { border-color: #8baa8c; }
+#animal-talk button:disabled { opacity: .48; cursor: default; }
+#animal-talk #status { color: #b6cabc; }
+#animal-talk #actions, #animal-talk #prompts { display: flex; flex-wrap: wrap; gap: .55rem; }
+#animal-talk #teach, #animal-talk #play { color: #142017; background: #bbdf9e; border-color: #bbdf9e; }
+#animal-talk [hidden] { display: none !important; }
 #animal-talk #pad {
     width: 100%;
     min-height: 36vh;

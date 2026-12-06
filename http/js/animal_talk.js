@@ -1,4 +1,7 @@
 import panelMarkup from "./animal_talk_panel.js";
+import { loadStylesheet, registerSources } from "./tree_sources.js";
+
+loadStylesheet("../animal_talk.css", import.meta.url);
 
 function mountAnimalTalk(panel) {
     const statusMessage = panel.querySelector("#status");
@@ -288,3 +291,14 @@ class AnimalTalkPanel extends HTMLElement {
 }
 
 customElements.define("animal-talk-panel", AnimalTalkPanel);
+
+registerSources({
+    id: "animal_talk",
+    label: "Animal Talk",
+    group: "Games",
+    accent: "#bbdf9e",
+    createScreen() {
+        const panel = document.createElement("animal-talk-panel");
+        return {element: panel, setActive: active => panel.toggleAttribute("active", active)};
+    }
+});
