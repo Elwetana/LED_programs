@@ -682,6 +682,8 @@ class LEDHttpHandler(BaseHTTPRequestHandler):
         is_binary = False
         if len(self.path) > 3 and self.path[-2:] == 'js':
             self.send_header("Content-Type", "text/javascript; charset=UTF-8")
+        elif self.path.endswith(".css"):
+            self.send_header("Content-Type", "text/css; charset=UTF-8")
         elif len(self.path) > 4 and self.path[-3:] == 'svg':
             self.send_header("Content-Type", "image/svg+xml")
         elif len(self.path) > 4 and self.path[-3:] == 'png':

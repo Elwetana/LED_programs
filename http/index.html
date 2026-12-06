@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>LED configuration page</title>
     <script src="js/iro.min.js"></script>
+    <link rel="stylesheet" href="/animal_talk.css">
+    <script type="module" src="/js/animal_talk.js"></script>
     <script type="application/javascript">
 
         document.addEventListener("DOMContentLoaded", function() {
@@ -60,6 +62,7 @@
                 ], controls: "game_controls" },
             { id: "rad_game", label: "Rhythm & Dance", modes: [], controls: "game_controls" },
             { id: "m3_game", label: "Bezumed", modes: [], controls: "game_controls" },
+            { id: "animal_talk", label: "Animal Talk", modes: [], controls: "animal_talk_controls" },
             { id: "paint", label: "LED Painter", modes: [], controls: "paint_controls" },
             { id: "off", label: "Off", modes: [] }
         ]
@@ -105,11 +108,13 @@
             }
         }
 
-        function updateControls(source) {
-            if(!("controls" in source))
-                return;
-            let display = (state.source === source.id || (source.hasOwnProperty("send_name") && state.source == source.send_name)) ? "" : "none";
-            document.getElementById(source.controls).style.display = display
+        function updateControls() {
+            const controls = new Set(sources.map(source => source.controls).filter(Boolean))
+            for (const id of controls) {
+                const selected = sources.some(source => source.controls === id &&
+                    (state.source === source.id || state.source === source.send_name))
+                document.getElementById(id).style.display = selected ? "" : "none"
+            }
         }
 
         function updateState() {
@@ -117,9 +122,9 @@
                 document.getElementById(source.id).className = "source unselected"
                 document.getElementById(source.id).style.display = ""
                 updateModes(source)
-                updateControls(source);
             }
-            let selectedSource = document.querySelectorAll('button[data-source="' + state.source + '"]')
+            updateControls()
+            let selectedSource = document.querySelectorAll('button.source[data-source="' + state.source + '"]')
             for(let ss of selectedSource) {
                 let activeSource = sources.find((x) => x.id === ss.id);
                 if(activeSource.modes.length > 0) {
@@ -132,46 +137,33 @@
             }
             document.getElementById("hsl_color").value = state.color
             colorPicker.color.hexString = state.color
+            document.getElementById("animal-talk-panel").toggleAttribute("active", state.source === "animal_talk")
         }
 
         let messages = []
         let message_lock = 0
 
-        function sendMessage(msg) {
-            fetch( msg.url, {
-                method: 'GET',                
-            })
-            .then(response => response.json())
-            .then(data => {
-                if(data.result != "ok") {
-                    alert("Error communicating with sever")
-                }
-                else {
-                    console.log("Message sent " + msg.url)
-                    delete data.result
-                    msg.callback(data)
-                }
-            }).then(() => {
-                if(messages.length > 0) {
-                    message = messages.shift()
-                    sendMessage(message);
-                }
-                else {
-                    message_lock = 0;
-                }
-            }).catch((error) => {
-                alert('Error:' + error);
-            });
+        async function sendMessage(msg) {
+            try {
+                const response = await fetch(msg.url)
+                const data = await response.json()
+                if (data.result !== "ok") throw new Error("The tree rejected the request.")
+                delete data.result
+                msg.callback(data)
+            } catch (error) {
+                alert(error.message)
+            } finally {
+                if (messages.length) sendMessage(messages.shift())
+                else message_lock = 0
+            }
         }
 
         function queueMessage(url, callback) {
-            msg = {url: url, callback: callback}
-            if(message_lock === 0) {
+            const msg = {url, callback}
+            if (message_lock) messages.push(msg)
+            else {
                 message_lock = 1
                 sendMessage(msg)
-            }
-            else {
-                messages.push(msg)
             }
         }
 
@@ -420,7 +412,6 @@
     </style>
 </head>
 <body>
-    <p><a href="/animal_talk.html">Animal Talk</a></p>
 <div>
     <div id="sources">
     </div>
@@ -441,6 +432,9 @@
         <input type="text" id="game_mode_input" value="">
         <button id="game_button" onclick="SendMessage()">Send message</button>
         <p><a href="game2022.html" target="_blank">Please read this</a></p>
+    </div>
+    <div id="animal_talk_controls" style="display: none">
+        <animal-talk-panel id="animal-talk-panel"></animal-talk-panel>
     </div>
     <div id="paint_controls">
         <p><a href="game2023.html" target="_blank">Open the editor</a></p>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Animal Talk colour calibration</title>
+<title>Animal Talk admin</title>
 <style>
     * { box-sizing: border-box; }
     body { font: 1rem system-ui, sans-serif; background: #10221c; color: #f1f8f3; margin: 0; }
@@ -29,15 +29,22 @@
 <body>
 <main>
     <a href="/animal_talk.html">Animal Talk</a>
-    <h1>Colour calibration</h1>
+    <h1>Animal Talk admin</h1>
     <button id="load" type="button">Reload palettes</button>
     <p id="status" role="status">Loading palettes…</p>
     <fieldset id="controls" hidden>
-        <h2>Rhythm</h2>
+        <h2>Game progress</h2>
+        <p id="progress"></p>
+        <div class="actions">
+            <button id="grant">Give a word</button>
+            <button id="reset">Reset game</button>
+        </div>
+        <h2>Colour calibration</h2>
+        <h3>Rhythm</h3>
         <div id="rhythm" class="palette"></div>
-        <h2>Language</h2>
+        <h3>Language</h3>
         <div id="language" class="palette"></div>
-        <h2>Custom preview</h2>
+        <h3>Custom preview</h3>
         <label><input id="alternating" type="checkbox"> Alternate colours in blocks</label>
         <p id="settings"></p>
         <div class="picker">
@@ -70,12 +77,12 @@
     let blockLength;
     let previewMs;
 
-    async function command(action, body, success) {
+    async function command(action, body, success, group = "calibration") {
         if (busy) return;
         busy = true;
         controls.disabled = load.disabled = true;
         try {
-            const response = await fetch("/animal_talk/calibration/" + action, {
+            const response = await fetch("/animal_talk/" + group + "/" + action, {
                 method: "POST",
                 headers: {"Content-Type": "text/plain"},
                 body
@@ -88,7 +95,9 @@
                 status.textContent = {
                     audio_unavailable: "Animal Talk could not load its configuration or audio.",
                     unavailable: "Start Animal Talk on the tree, then reload the palettes.",
-                    busy: "The tree is running a clue or lesson. Try again when it is idle."
+                    busy: "The tree is busy. Try again when it is idle.",
+                    all_learned: "The group already knows every word.",
+                    progress_unavailable: "The tree could not save the reset."
                 }[result.result] || "The tree rejected the request.";
             }
         } catch {
@@ -140,8 +149,13 @@
         }
     }
 
-    function loadPalettes() {
-        command("palette", "", result => {
+    function updateProgress(result) {
+        byId("progress").textContent = result.learned + " of " + result.vocabulary_total + " words learned.";
+        byId("grant").disabled = result.learned === result.vocabulary_total;
+    }
+
+    async function loadPalettes() {
+        await command("palette", "", result => {
             blockLength = result.block_length;
             previewMs = result.preview_ms;
             for (const slot of ["first", "second"]) {
@@ -156,6 +170,7 @@
             controls.hidden = false;
             status.textContent = "Tap a swatch for a solid preview, or choose your own colours below.";
         });
+        if (!controls.hidden) await command("status", "", updateProgress, "admin");
     }
 
     for (const slot of ["first", "second"]) {
@@ -171,6 +186,17 @@
         });
     }
     load.addEventListener("click", loadPalettes);
+    byId("grant").addEventListener("click", () => command("grant", "", result => {
+        updateProgress(result);
+        status.textContent = "A new word is being revealed on the tree.";
+    }, "admin"));
+    byId("reset").addEventListener("click", () => {
+        if (!window.confirm("Start Animal Talk over and clear the group's learned words?")) return;
+        command("reset", "", result => {
+            updateProgress(result);
+            status.textContent = "The game has been reset.";
+        }, "admin");
+    });
     alternating.addEventListener("change", showEditor);
     byId("preview").addEventListener("click", () => preview(first.value, alternating.checked ? second.value : first.value));
     byId("stop").addEventListener("click", () => command("stop", "", () => {

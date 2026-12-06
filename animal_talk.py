@@ -11,15 +11,36 @@ ACTIONS = {
     "/animal_talk/" + action: action
     for action in ("start", "join", "status", "tap", "leave", "show", "teach", "vocabulary", "demo", "play", "cancel", "report")
 }
-CALIBRATION = {
+TOOL_COMMANDS = {
     "/animal_talk/calibration/palette": "calibration_palette",
     "/animal_talk/calibration/preview": "calibration_preview",
     "/animal_talk/calibration/stop": "calibration_stop",
+    "/animal_talk/admin/status": "admin_status",
+    "/animal_talk/admin/reset": "admin_reset",
+    "/animal_talk/admin/grant": "admin_grant",
 }
 SESSION = re.compile(r"[0-9a-f]{32}")
 WORD_ROUTE = re.compile(r"/animal_talk/word/([A-Za-z0-9_-]{1,23})")
 COLOUR_PAIR = re.compile(r"[0-9a-fA-F]{6} [0-9a-fA-F]{6}")
 CONTROLLER = "tcp://127.0.0.1:5557"
+
+RESULT_STATUS = {
+    "ok": HTTPStatus.OK,
+    "ignored": HTTPStatus.OK,
+    "pending": HTTPStatus.OK,
+    "complete": HTTPStatus.OK,
+    "cancelled": HTTPStatus.OK,
+    "invalid": HTTPStatus.BAD_REQUEST,
+    "full": HTTPStatus.CONFLICT,
+    "join_required": HTTPStatus.CONFLICT,
+    "leader_only": HTTPStatus.FORBIDDEN,
+    "waiting_for_players": HTTPStatus.CONFLICT,
+    "wrong_phase": HTTPStatus.CONFLICT,
+    "busy": HTTPStatus.CONFLICT,
+    "all_learned": HTTPStatus.CONFLICT,
+    "no_round": HTTPStatus.CONFLICT,
+    "word_not_learned": HTTPStatus.NOT_FOUND,
+}
 
 
 def _controller_request(message):
@@ -37,7 +58,7 @@ def _controller_request(message):
         return {"result": "unavailable"}
 
 
-def _serve_calibration(handler, command):
+def _serve_tool(handler, command):
     preview = command == "calibration_preview"
     expected_length = "13" if preview else "0"
     if handler.headers.get("Content-Length", "0") != expected_length:
@@ -51,20 +72,14 @@ def _serve_calibration(handler, command):
             return
         command += " " + colours
 
-    result = _controller_request(command)
-    status = {
-        "ok": HTTPStatus.OK,
-        "busy": HTTPStatus.CONFLICT,
-        "invalid": HTTPStatus.BAD_REQUEST,
-    }.get(result["result"], HTTPStatus.SERVICE_UNAVAILABLE)
-    _reply(handler, status, result)
+    _reply_result(handler, _controller_request(command))
 
 
 def serve_command(handler):
     """Return whether this request belonged to Animal Talk."""
-    calibration = CALIBRATION.get(handler.path)
-    if calibration:
-        _serve_calibration(handler, calibration)
+    tool = TOOL_COMMANDS.get(handler.path)
+    if tool:
+        _serve_tool(handler, tool)
         return True
 
     word = WORD_ROUTE.fullmatch(handler.path)
@@ -90,27 +105,12 @@ def serve_command(handler):
     else:
         result = _controller_request(f"{action} {token}")
 
-    status = {
-        "ok": HTTPStatus.OK,
-        "ignored": HTTPStatus.OK,
-        "pending": HTTPStatus.OK,
-        "complete": HTTPStatus.OK,
-        "cancelled": HTTPStatus.OK,
-        "invalid": HTTPStatus.BAD_REQUEST,
-        "full": HTTPStatus.CONFLICT,
-        "join_required": HTTPStatus.CONFLICT,
-        "leader_only": HTTPStatus.FORBIDDEN,
-        "waiting_for_players": HTTPStatus.CONFLICT,
-        "wrong_phase": HTTPStatus.CONFLICT,
-        "busy": HTTPStatus.CONFLICT,
-        "all_learned": HTTPStatus.CONFLICT,
-        "no_round": HTTPStatus.CONFLICT,
-        "word_not_learned": HTTPStatus.NOT_FOUND,
-        "audio_unavailable": HTTPStatus.SERVICE_UNAVAILABLE,
-        "unavailable": HTTPStatus.SERVICE_UNAVAILABLE,
-    }[result["result"]]
-    _reply(handler, status, result)
+    _reply_result(handler, result)
     return True
+
+
+def _reply_result(handler, result):
+    _reply(handler, RESULT_STATUS.get(result["result"], HTTPStatus.SERVICE_UNAVAILABLE), result)
 
 
 def _reply(handler, status, result):
