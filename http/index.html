@@ -62,7 +62,7 @@
                 ], controls: "game_controls" },
             { id: "rad_game", label: "Rhythm & Dance", modes: [], controls: "game_controls" },
             { id: "m3_game", label: "Bezumed", modes: [], controls: "game_controls" },
-            { id: "animal_talk", label: "Animal Talk", modes: [], controls: "animal_talk_controls" },
+            { id: "animal_talk", label: "Animal Talk", modes: [], screen: "animal-talk-screen" },
             { id: "paint", label: "LED Painter", modes: [], controls: "paint_controls" },
             { id: "off", label: "Off", modes: [] }
         ]
@@ -137,7 +137,6 @@
             }
             document.getElementById("hsl_color").value = state.color
             colorPicker.color.hexString = state.color
-            document.getElementById("animal-talk-panel").toggleAttribute("active", state.source === "animal_talk")
         }
 
         let messages = []
@@ -167,8 +166,27 @@
             }
         }
 
+        function openModeScreen(screenId, launchButton) {
+            const menu = document.getElementById("tree-menu")
+            const screen = document.getElementById(screenId)
+            const panel = screen.querySelector("[data-mode-panel]")
+            const back = screen.querySelector("[data-tree-controls]")
+
+            back.onclick = () => {
+                panel.removeAttribute("active")
+                screen.hidden = true
+                menu.hidden = false
+                launchButton.focus()
+            }
+            menu.hidden = true
+            screen.hidden = false
+            panel.setAttribute("active", "")
+            back.focus()
+        }
+
         function sourceMessage(event) {
-            let source = event.target.id
+            const launchButton = event.currentTarget
+            let source = launchButton.id
             let s = sources.find((x) => x.id === source)
             let msgName = source;
             if(s.hasOwnProperty("send_name")) {
@@ -176,7 +194,10 @@
             }
             state.source = msgName
             state.mode = (s.modes.length > 0) ? s.modes[0].id : ""
-            queueMessage("source/" + msgName, updateState)
+            queueMessage("source/" + msgName, () => {
+                updateState()
+                if (s.screen && state.source === msgName) openModeScreen(s.screen, launchButton)
+            })
             if(source === "color") {
                 sendColor(null)
             }
@@ -326,6 +347,12 @@
 
     </script>
     <style type="text/css">
+        #animal-talk-screen {
+            max-width: 32rem;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
         div#iro {
             display: flex;
             flex-direction: column;
@@ -412,7 +439,7 @@
     </style>
 </head>
 <body>
-<div>
+<main id="tree-menu">
     <div id="sources">
     </div>
     <div id="iro">
@@ -433,9 +460,6 @@
         <button id="game_button" onclick="SendMessage()">Send message</button>
         <p><a href="game2022.html" target="_blank">Please read this</a></p>
     </div>
-    <div id="animal_talk_controls" style="display: none">
-        <animal-talk-panel id="animal-talk-panel"></animal-talk-panel>
-    </div>
     <div id="paint_controls">
         <p><a href="game2023.html" target="_blank">Open the editor</a></p>
     </div>
@@ -446,8 +470,11 @@
         <button id="load_config" onclick="LoadConfig()">Load Config</button>
         <button id="save_config" onclick="SaveConfig()">Save Config</button>
     </div>
-</div>
-
-
+</main>
+<main id="animal-talk-screen" aria-labelledby="animal-talk-title" hidden>
+    <button type="button" data-tree-controls>Tree controls</button>
+    <h1 id="animal-talk-title">Animal Talk</h1>
+    <animal-talk-panel data-mode-panel></animal-talk-panel>
+</main>
 </body>
 </html>
