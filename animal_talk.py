@@ -2,6 +2,7 @@
 
 import json
 import re
+import unicodedata
 from http import HTTPStatus
 
 import zmq
@@ -9,9 +10,11 @@ import zmq
 
 ACTIONS = {
     "/animal_talk/" + action: action
-    for action in ("start", "join", "status", "tap", "leave", "show", "teach", "vocabulary", "demo", "play", "cancel", "report")
+    for action in ("start", "join", "status", "tap", "tap/1", "tap/2", "leave", "show", "teach",
+                   "vocabulary", "demo", "play", "intro", "cancel", "report")
 }
 TOOL_COMMANDS = {
+    "/animal_talk/join_info": "join_info",
     "/animal_talk/calibration/palette": "calibration_palette",
     "/animal_talk/calibration/preview": "calibration_preview",
     "/animal_talk/calibration/stop": "calibration_stop",
@@ -20,6 +23,7 @@ TOOL_COMMANDS = {
     "/animal_talk/admin/grant": "admin_grant",
 }
 SESSION = re.compile(r"[0-9a-f]{32}")
+CLUE_KEY = re.compile(r"[a-z0-9_-]{1,23}")
 WORD_ROUTE = re.compile(r"/animal_talk/word/([A-Za-z0-9_-]{1,23})")
 COLOUR_PAIR = re.compile(r"[0-9a-fA-F]{6} [0-9a-fA-F]{6}")
 CONTROLLER = "tcp://127.0.0.1:5557"
@@ -40,6 +44,9 @@ RESULT_STATUS = {
     "all_learned": HTTPStatus.CONFLICT,
     "no_round": HTTPStatus.CONFLICT,
     "word_not_learned": HTTPStatus.NOT_FOUND,
+    "clue_not_found": HTTPStatus.NOT_FOUND,
+    "no_clue": HTTPStatus.CONFLICT,
+    "no_intro": HTTPStatus.CONFLICT,
 }
 
 
@@ -75,8 +82,40 @@ def _serve_tool(handler, command):
     _reply_result(handler, _controller_request(command))
 
 
+def _serve_join_answer(handler):
+    length = handler.headers.get("Content-Length", "")
+    if not re.fullmatch(r"[0-9]{1,3}", length) or not 1 <= int(length) <= 512:
+        handler.close_connection = True
+        _reply_result(handler, {"result": "invalid"})
+        return
+    try:
+        data = json.loads(handler.rfile.read(int(length)))
+    except (ValueError, UnicodeError):
+        _reply_result(handler, {"result": "invalid"})
+        return
+
+    if not isinstance(data, dict):
+        _reply_result(handler, {"result": "invalid"})
+        return
+    token, answer = data.get("session"), data.get("answer")
+    if not isinstance(token, str) or not SESSION.fullmatch(token) or not isinstance(answer, str):
+        _reply_result(handler, {"result": "invalid"})
+        return
+
+    letters = unicodedata.normalize("NFD", answer.casefold())
+    key = "".join(c for c in letters if not c.isspace() and not unicodedata.category(c).startswith("M"))
+    if not CLUE_KEY.fullmatch(key):
+        _reply_result(handler, {"result": "clue_not_found"})
+        return
+    _reply_result(handler, _controller_request(f"join:{key} {token}"))
+
+
 def serve_post(handler):
     """Return whether this request belonged to Animal Talk."""
+    if handler.path == "/animal_talk/join_answer":
+        _serve_join_answer(handler)
+        return True
+
     tool = TOOL_COMMANDS.get(handler.path)
     if tool:
         _serve_tool(handler, tool)

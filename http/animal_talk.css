@@ -21,21 +21,53 @@ animal-talk-panel { display: block; }
 #animal-talk button:hover { border-color: #8baa8c; }
 #animal-talk button:disabled { opacity: .48; cursor: default; }
 #animal-talk #status { color: #b6cabc; }
+#animal-talk #rules { margin-bottom: 1rem; }
+#animal-talk #rules summary { cursor: pointer; }
+#animal-talk #rules ul { padding-left: 1.25rem; }
+#animal-talk #rules li + li { margin-top: .35rem; }
+#animal-talk .group-example {
+    display: inline-block;
+    width: 1.85rem;
+    height: .85rem;
+    margin-right: .25rem;
+    border: 1px solid #789184;
+    border-radius: .2rem;
+    vertical-align: middle;
+}
+#animal-talk #group-close { margin-left: .65rem; }
+#animal-talk #answer-field label { display: block; margin-bottom: .35rem; }
+#animal-talk #clue-answer {
+    width: min(100%, 22rem);
+    padding: .6rem .75rem;
+    border: 1px solid #496052;
+    border-radius: .55rem;
+    background: #10221c;
+    color: #edf5ee;
+    font: inherit;
+}
+#animal-talk .join-actions { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .65rem; }
 #animal-talk #actions, #animal-talk #prompts { display: flex; flex-wrap: wrap; gap: .55rem; }
 #animal-talk #teach, #animal-talk #play { color: #142017; background: #bbdf9e; border-color: #bbdf9e; }
 #animal-talk [hidden] { display: none !important; }
-#animal-talk #pad {
-    width: 100%;
+#animal-talk #pads { display: flex; gap: .55rem; }
+#animal-talk .note-pad {
+    flex: 1;
+    min-width: 0;
     min-height: 36vh;
-    font-size: 3rem;
+    font-size: clamp(1.25rem, 8vw, 3rem);
     font-weight: 700;
+    overflow-wrap: anywhere;
     color: white;
     text-shadow: 0 1px 5px #000;
     border: 2px solid currentColor;
     touch-action: manipulation;
     background: var(--note-colour);
 }
-#animal-talk #pad:active { filter: brightness(1.3); }
+#animal-talk .note-pad:active,
+#animal-talk .note-pad.demo-active {
+    filter: brightness(1.3);
+    opacity: 1;
+}
 #animal-talk #leave { margin-top: 1rem; }
 #animal-talk #prompts, #animal-talk #actions { margin-bottom: .75rem; }
 #animal-talk #vocabulary { margin-top: 1rem; }

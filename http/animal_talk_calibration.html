@@ -164,7 +164,7 @@
             fillPalette("rhythm", result.rhythm, "Rhythm");
             fillPalette("language", result.language, "Language");
             first.value = result.rhythm[0].rgb;
-            second.value = result.rhythm[1].rgb;
+            second.value = (result.rhythm[1] || result.rhythm[0]).rgb;
             showEditor();
             byId("settings").textContent = "Using " + blockLength + " LEDs per block.";
             controls.hidden = false;

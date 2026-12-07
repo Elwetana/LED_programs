@@ -1,8 +1,31 @@
 export default `
 <section id="animal-talk" aria-label="Animal Talk">
     <p id="status" role="status">Connecting to the tree…</p>
-    <button id="join" hidden>Join</button>
-    <button id="start" hidden>Start Animal Talk</button>
+    <details id="rules" open>
+        <summary>Rules</summary>
+        <ul>
+            <li><strong>Show</strong> displays your clue on the tree for everyone.</li>
+            <li><strong>Teach</strong> plays a melody. After four ticks, play it together to learn a word.</li>
+            <li><strong>Vocabulary</strong> lets everyone look up and show the signs you’ve learned.</li>
+        </ul>
+        <p id="group-rules" hidden>
+            <span class="group-example" id="group-open" aria-hidden="true"></span> Opens a group
+            <span class="group-example" id="group-close" aria-hidden="true"></span> Closes a group
+        </p>
+        <button id="replay-intro" type="button" hidden>Play introduction again</button>
+    </details>
+    <button id="start" type="button" hidden>Start Animal Talk</button>
+    <button id="retry-connection" type="button" hidden>Reconnect</button>
+    <form id="join-form" hidden>
+        <div id="answer-field" hidden>
+            <label id="join-prompt" for="clue-answer"></label>
+            <input id="clue-answer" type="text" autocomplete="off" maxlength="64">
+        </div>
+        <div class="join-actions">
+            <button type="submit">Join</button>
+            <button id="join-helper" type="button" hidden>Join as a helper</button>
+        </div>
+    </form>
     <div id="actions" hidden>
         <button id="show">Show</button>
         <button id="teach">Teach</button>
@@ -13,7 +36,10 @@ export default `
         <button id="play" hidden>Let's play</button>
         <button id="cancel">End lesson</button>
     </div>
-    <button id="pad" hidden></button>
+    <div id="pads" aria-label="Your notes" role="group" hidden>
+        <button class="note-pad" type="button" hidden></button>
+        <button class="note-pad" type="button" hidden></button>
+    </div>
     <details id="vocabulary" hidden>
         <summary>Vocabulary</summary>
         <p id="words-empty">You haven’t learned any words yet.</p>
