@@ -303,7 +303,8 @@ function mountAnimalTalk(panel) {
         if (!active || !state || busy || padGroup.hidden || pads[index].disabled) return;
         const before = revision;
         const result = await command("tap/" + (index + 1));
-        if (result.tap) console.info("Animal Talk tap", result);
+        if (result.audio_scheduled === false) console.warn("Animal Talk could not schedule tap audio", result);
+        else if (result.tap) console.info("Animal Talk tap", result);
         if (before === revision && result.result === "join_required") showState(result);
     }
 
