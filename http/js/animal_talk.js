@@ -149,7 +149,7 @@ function mountAnimalTalk(panel) {
             const note = assignment?.note;
             pad.hidden = !note;
             // Count-in taps still reach the controller as the first beat starts.
-            pad.disabled = pad.hidden || phase === "demo" || phase === "failure";
+            pad.disabled = pad.hidden || !["lesson", "ready", "count_in", "response", "result"].includes(phase);
             pad.textContent = note || "";
             pad.setAttribute("aria-label", note ? "Play " + note : "");
             pad.style.setProperty("--note-colour", assignment?.colour || "");
@@ -178,7 +178,8 @@ function mountAnimalTalk(panel) {
             ready: "Demonstration complete.",
             count_in: state.part_of_lesson ? "Listen for four ticks. Start with the backing track." : "A lesson is in progress. You can play in the next one.",
             response: state.part_of_lesson ? "Your turn." : "A lesson is in progress. You can play in the next one.",
-            failure: "Some notes were missed.",
+            feedback: "Listen for the result.",
+            reward: "You played it! Listen to the song.",
             result: "Some notes were missed. You can hear the demonstration or try again.",
             showing: "Watch the tree for the clue.",
             reveal: "You learned a new word. Watch and listen to the tree.",
