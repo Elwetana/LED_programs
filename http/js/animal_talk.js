@@ -156,11 +156,8 @@ function mountAnimalTalk(panel) {
             pad.classList.toggle("demo-active", phase === "demo" && state.active_pad === index);
         }
 
-        const showPrompts = state.leader && ["lesson", "ready", "result"].includes(phase);
-        prompts.hidden = !showPrompts;
-        demo.textContent = phase === "lesson" ? "Play demonstration" : "Show again";
+        prompts.hidden = !["lesson", "ready", "result"].includes(phase);
         play.textContent = phase === "result" ? "Try again" : "Let's play";
-        play.hidden = phase === "lesson";
         show.disabled = phase !== "lobby" || !state.can_show;
         show.title = state.can_show ? "" : "Join with a matching answer to show your clue.";
         teach.disabled = phase !== "lobby" || !state.can_teach || state.learned === state.vocabulary_total;
@@ -172,11 +169,11 @@ function mountAnimalTalk(panel) {
                 state.can_show ? "Show your clue, Teach a word, or revisit a learned sign." :
                 "You’re helping the group. Teach a word or revisit a learned sign.",
             intro: "The tree is playing the introduction.",
-            lesson: !state.part_of_lesson ? "You can play in the next lesson." :
-                state.leader ? "Try your pads, then play the demonstration." : "Try your pads while the leader gets ready.",
+            lesson: state.part_of_lesson ? "Try your pads, watch the demonstration, or start an attempt." :
+                "You’ll get pads in the next lesson.",
             demo: "Watch and listen to the demonstration.",
             ready: "Demonstration complete.",
-            count_in: state.part_of_lesson ? "Listen for four ticks. Start with the backing track." : "A lesson is in progress. You can play in the next one.",
+            count_in: state.part_of_lesson ? "Listen to the count-in. Start with the backing track." : "A lesson is in progress. You can play in the next one.",
             response: state.part_of_lesson ? "Your turn." : "A lesson is in progress. You can play in the next one.",
             feedback: "Listen for the result.",
             reward: "You played it! Listen to the song.",
@@ -205,7 +202,7 @@ function mountAnimalTalk(panel) {
                 for (const colour of solid ? word.colours.slice(0, 1) : word.colours) {
                     const swatch = document.createElement("span");
                     swatch.className = "swatch";
-                    swatch.style.backgroundColor = colour.rgb;
+                    swatch.style.backgroundColor = colour.display_rgb ?? colour.rgb;
                     swatch.setAttribute("aria-hidden", "true");
                     item.append(swatch);
                 }
@@ -229,7 +226,6 @@ function mountAnimalTalk(panel) {
     const commandErrors = {
         wrong_phase: "That action is unavailable right now.",
         waiting_for_players: "Teach needs at least two joined players.",
-        leader_only: "The lesson leader controls the demonstration and response.",
         busy: "The tree is busy. Wait until it’s ready.",
         all_learned: "You’ve already learned every word.",
         no_round: "There’s no lesson in which everyone can play.",

@@ -33,7 +33,7 @@ export default `
     <p id="notice" role="status" hidden></p>
     <div id="prompts" hidden>
         <button id="demo">Play demonstration</button>
-        <button id="play" hidden>Let's play</button>
+        <button id="play">Let's play</button>
         <button id="cancel">End lesson</button>
     </div>
     <div id="pads" aria-label="Your notes" role="group" hidden>

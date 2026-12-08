@@ -37,7 +37,6 @@ RESULT_STATUS = {
     "invalid": HTTPStatus.BAD_REQUEST,
     "full": HTTPStatus.CONFLICT,
     "join_required": HTTPStatus.CONFLICT,
-    "leader_only": HTTPStatus.FORBIDDEN,
     "waiting_for_players": HTTPStatus.CONFLICT,
     "wrong_phase": HTTPStatus.CONFLICT,
     "busy": HTTPStatus.CONFLICT,
