@@ -23,10 +23,13 @@ TOOL_COMMANDS = {
     "/animal_talk/admin/grant": "admin_grant",
 }
 SESSION = re.compile(r"[0-9a-f]{32}")
+ACTION_ID = re.compile(r"[0-9a-f]{16}")
+EVENTS_ROUTE = re.compile(r"/animal_talk/events/([0-9a-f]{32})")
 CLUE_KEY = re.compile(r"[a-z0-9_-]{1,23}")
 WORD_ROUTE = re.compile(r"/animal_talk/word/([A-Za-z0-9_-]{1,23})")
 COLOUR_PAIR = re.compile(r"[0-9a-fA-F]{6} [0-9a-fA-F]{6}")
 CONTROLLER = "tcp://127.0.0.1:5557"
+UPDATES = "tcp://127.0.0.1:5558"
 
 RESULT_STATUS = {
     "ok": HTTPStatus.OK,
@@ -62,6 +65,47 @@ def _controller_request(message):
             return socket.recv_json()
     except zmq.ZMQError:
         return {"result": "unavailable"}
+
+
+def _action_request(handler, action, token):
+    action_id = handler.headers.get("X-Animal-Talk-Action")
+    if action_id is None:
+        return _controller_request(f"{action} {token}")
+    if not ACTION_ID.fullmatch(action_id):
+        return {"result": "invalid"}
+    return _controller_request(f"{action} {token} {action_id}")
+
+
+def serve_get(handler):
+    route = EVENTS_ROUTE.fullmatch(handler.path)
+    if route is None:
+        return False
+
+    handler.quiet_request = True
+    handler.close_connection = True
+    try:
+        with zmq.Context.instance().socket(zmq.SUB) as subscriber:
+            subscriber.linger = 0
+            subscriber.subscribe(route[1].encode("ascii"))
+            subscriber.connect(UPDATES)
+            handler.send_response(HTTPStatus.OK)
+            handler.send_header("Content-Type", "text/event-stream")
+            handler.send_header("Cache-Control", "no-store")
+            handler.end_headers()
+            handler.connection.settimeout(5)
+            client = handler.connection.fileno()
+            poller = zmq.Poller()
+            poller.register(client, zmq.POLLIN)
+            poller.register(subscriber, zmq.POLLIN)
+            while True:
+                if client in dict(poller.poll()):
+                    break
+                _, state = subscriber.recv_multipart()
+                handler.wfile.write(b"data: " + state + b"\n\n")
+                handler.wfile.flush()
+    except (OSError, zmq.ZMQError):
+        pass
+    return True
 
 
 def _serve_tool(handler, command):
@@ -106,7 +150,7 @@ def _serve_join_answer(handler):
     if not CLUE_KEY.fullmatch(key):
         _reply_result(handler, {"result": "clue_not_found"})
         return
-    _reply_result(handler, _controller_request(f"join:{key} {token}"))
+    _reply_result(handler, _action_request(handler, f"join:{key}", token))
 
 
 def serve_post(handler):
@@ -141,7 +185,7 @@ def serve_post(handler):
         if result["result"] == "ok":
             result = _controller_request("report")
     else:
-        result = _controller_request(f"{action} {token}")
+        result = _action_request(handler, action, token)
 
     if action == "status" and result["result"] == "ok":
         handler.quiet_request = True

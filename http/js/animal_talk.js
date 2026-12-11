@@ -3,6 +3,11 @@ import { loadStylesheet, registerSources } from "./tree_sources.js";
 
 loadStylesheet("../animal_talk.css", import.meta.url);
 
+function randomHex(length) {
+    const bytes = crypto.getRandomValues(new Uint8Array(length));
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function mountAnimalTalk(panel) {
     const statusMessage = panel.querySelector("#status");
     const joinForm = panel.querySelector("#join-form");
@@ -10,6 +15,7 @@ function mountAnimalTalk(panel) {
     const answerField = panel.querySelector("#answer-field");
     const answer = panel.querySelector("#clue-answer");
     const helper = panel.querySelector("#join-helper");
+    const join = joinForm.querySelector('button[type="submit"]');
     const retry = panel.querySelector("#retry-connection");
     const rules = panel.querySelector("#rules");
     const groupRules = panel.querySelector("#group-rules");
@@ -34,35 +40,87 @@ function mountAnimalTalk(panel) {
     const wordsEmpty = panel.querySelector("#words-empty");
     let session = sessionStorage.getItem("animal_talk-player");
     if (!session) {
-        const bytes = crypto.getRandomValues(new Uint8Array(16));
-        session = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+        session = randomHex(16);
         sessionStorage.setItem("animal_talk-player", session);
     }
     const standalone = panel.hasAttribute("standalone");
     let active = false;
-    let refreshTimer;
+    let updates = null;
     let state = null;
     let joinInfo = null;
     let busy = false;
-    let refreshing = false;
+    let actionUnavailable = false;
     let revision = 0;
     let reportedRound = "0";
     let reporting = false;
     let vocabularyRevision = null;
     let vocabularyLoading = false;
 
-    async function command(action, clueAnswer) {
+    async function command(action, clueAnswer, actionId) {
+        const request = new AbortController();
+        const timeout = setTimeout(() => request.abort(), 800);
         try {
             const personal = action === "join_answer";
+            const headers = {"Content-Type": personal ? "application/json" : "application/octet-stream"};
+            if (actionId) headers["X-Animal-Talk-Action"] = actionId;
             const response = await fetch("/animal_talk/" + action, {
                 method: "POST",
-                headers: {"Content-Type": personal ? "application/json" : "application/octet-stream"},
+                headers,
+                signal: request.signal,
                 body: personal ? JSON.stringify({session, answer: clueAnswer}) : action === "join_info" ? "" : session
             });
             return await response.json();
         } catch {
             return {result: "unavailable"};
+        } finally {
+            clearTimeout(timeout);
         }
+    }
+
+    async function submit(action, clueAnswer) {
+        const actionId = randomHex(8);
+        const before = revision;
+        const originalRound = state?.round_id;
+        const originalPhase = state?.phase;
+        const timedTap = action.startsWith("tap/") && ["count_in", "response"].includes(originalPhase);
+        let result = await command(action, clueAnswer, actionId);
+        for (const delay of [150, 350, 700]) {
+            if (result.result !== "unavailable") break;
+            await new Promise(resolve => setTimeout(resolve, delay));
+            if (!active || before !== revision) break;
+            if (timedTap && (state?.round_id !== originalRound || !["count_in", "response"].includes(state?.phase))) break;
+            result = await command(action, clueAnswer, actionId);
+        }
+        return result;
+    }
+
+    function watchState() {
+        if (updates) return;
+        const stream = new EventSource("/animal_talk/events/" + session);
+        updates = stream;
+        stream.onmessage = event => {
+            if (active && stream === updates) showState(JSON.parse(event.data));
+        };
+    }
+
+    function stopWatching() {
+        updates?.close();
+        updates = null;
+    }
+
+    function updateActionButtons() {
+        const inLobby = state?.phase === "lobby";
+        retry.disabled = start.disabled = join.disabled = helper.disabled =
+            leave.disabled = demo.disabled = play.disabled = cancel.disabled = busy;
+        replayIntro.disabled = busy || !inLobby;
+        show.disabled = busy || !inLobby || !state.can_show;
+        teach.disabled = busy || !inLobby || !state.can_teach || state.learned === state.vocabulary_total;
+        for (const button of words.querySelectorAll("button")) button.disabled = busy || !inLobby;
+    }
+
+    function setBusy(pending) {
+        busy = pending;
+        updateActionButtons();
     }
 
     function showJoinInfo(info) {
@@ -84,15 +142,15 @@ function mountAnimalTalk(panel) {
 
     async function connect() {
         if (!active || busy) return;
-        busy = true;
+        setBusy(true);
         const before = ++revision;
         try {
             const [info, status] = await Promise.all([command("join_info"), command("status")]);
             if (before !== revision) return;
-            showJoinInfo(info);
+            if (info.result !== "unavailable") showJoinInfo(info);
             showState(info.result === "ok" ? status : info);
         } finally {
-            busy = false;
+            setBusy(false);
             if (active && !state && before !== revision) connect();
         }
     }
@@ -116,7 +174,15 @@ function mountAnimalTalk(panel) {
 
 
     function showState(result) {
+        if (result.result === "unavailable" && state) {
+            actionUnavailable = true;
+            statusMessage.textContent = "Couldn’t reach the tree. Try again.";
+            start.hidden = !standalone;
+            return;
+        }
+        actionUnavailable = false;
         if (result.result !== "ok") {
+            stopWatching();
             state = null;
             const mayJoin = joinInfo && ["join_required", "full"].includes(result.result);
             joinForm.hidden = !mayJoin;
@@ -136,12 +202,13 @@ function mountAnimalTalk(panel) {
             return;
         }
 
+        if (state && BigInt(result.revision) < BigInt(state.revision)) return;
         state = result;
+        watchState();
         logRound(state);
         const phase = state.phase;
         joinForm.hidden = start.hidden = retry.hidden = true;
         replayIntro.hidden = !state.has_intro;
-        replayIntro.disabled = phase !== "lobby";
         leave.hidden = actions.hidden = vocabulary.hidden = false;
         padGroup.hidden = !state.part_of_lesson;
         for (const [index, pad] of pads.entries()) {
@@ -158,10 +225,8 @@ function mountAnimalTalk(panel) {
 
         prompts.hidden = !["lesson", "ready", "result"].includes(phase);
         play.textContent = phase === "result" ? "Try again" : "Let's play";
-        show.disabled = phase !== "lobby" || !state.can_show;
         show.title = state.can_show ? "" : "Join with a matching answer to show your clue.";
-        teach.disabled = phase !== "lobby" || !state.can_teach || state.learned === state.vocabulary_total;
-        for (const button of words.querySelectorAll("button")) button.disabled = phase !== "lobby";
+        updateActionButtons();
         statusMessage.textContent = {
             lobby: state.learned === state.vocabulary_total ? "You’ve learned every word. Revisit the signs in Vocabulary." :
                 state.players < 2 ? "Teach needs at least two players." :
@@ -213,7 +278,7 @@ function mountAnimalTalk(panel) {
                 replay.type = "button";
                 replay.textContent = "Show on tree";
                 replay.setAttribute("aria-label", "Show " + word.gloss + " on the tree");
-                replay.disabled = state.phase !== "lobby";
+                replay.disabled = busy || state.phase !== "lobby";
                 replay.addEventListener("click", () => run("word/" + encodeURIComponent(word.id)));
                 item.append(gloss, " (" + names + ")", replay);
                 words.append(item);
@@ -236,11 +301,11 @@ function mountAnimalTalk(panel) {
 
     async function run(action, clueAnswer) {
         if (!active || busy) return;
-        busy = true;
+        setBusy(true);
         const before = ++revision;
         notice.hidden = true;
         try {
-            const result = await command(action, clueAnswer);
+            const result = await submit(action, clueAnswer);
             if (before !== revision) return;
             if (result.result === "clue_not_found") {
                 notice.textContent = "Try another answer or join as a helper.";
@@ -265,14 +330,14 @@ function mountAnimalTalk(panel) {
                 showState(result);
             }
         } finally {
-            busy = false;
+            setBusy(false);
             if (active && !state && before !== revision) connect();
         }
     }
 
     async function activate() {
         if (busy) return;
-        busy = true;
+        setBusy(true);
         const before = ++revision;
         try {
             const response = await fetch("/source/ANIMAL_TALK", {cache: "no-store"});
@@ -282,30 +347,20 @@ function mountAnimalTalk(panel) {
             if (before === revision) showState({result: "unavailable"});
             return;
         } finally {
-            busy = false;
+            setBusy(false);
         }
         if (before === revision) connect();
     }
 
-    async function refresh() {
-        if (!active || busy || refreshing || !state) return;
-        refreshing = true;
-        const before = revision;
-        try {
-            const result = await command("status");
-            if (before === revision) showState(result);
-        } finally {
-            refreshing = false;
-        }
-    }
-
     async function tap(index) {
-        if (!active || !state || busy || padGroup.hidden || pads[index].disabled) return;
+        if (!active || !state || padGroup.hidden || pads[index].disabled) return;
         const before = revision;
-        const result = await command("tap/" + (index + 1));
+        const result = await submit("tap/" + (index + 1));
         if (result.audio_scheduled === false) console.warn("Animal Talk could not schedule tap audio", result);
         else if (result.tap) console.info("Animal Talk tap", result);
-        if (before === revision && result.result === "join_required") showState(result);
+        if (before !== revision) return;
+        if (["join_required", "unavailable"].includes(result.result)) showState(result);
+        else if (state && actionUnavailable) showState(state);
     }
 
     joinForm.addEventListener("submit", event => {
@@ -337,13 +392,11 @@ function mountAnimalTalk(panel) {
             active = false;
             state = null;
             ++revision;
-            clearInterval(refreshTimer);
-            refreshTimer = undefined;
+            stopWatching();
             return;
         }
 
         active = true;
-        if (refreshTimer === undefined) refreshTimer = setInterval(refresh, 200);
         if (!state) connect();
     };
 }
