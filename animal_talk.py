@@ -21,6 +21,7 @@ TOOL_COMMANDS = {
     "/animal_talk/admin/status": "admin_status",
     "/animal_talk/admin/reset": "admin_reset",
     "/animal_talk/admin/grant": "admin_grant",
+    "/animal_talk/admin/super_tap": "admin_super_tap",
 }
 SESSION = re.compile(r"[0-9a-f]{32}")
 ACTION_ID = re.compile(r"[0-9a-f]{16}")

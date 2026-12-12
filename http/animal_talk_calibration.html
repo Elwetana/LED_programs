@@ -37,6 +37,7 @@
         <p id="progress"></p>
         <div class="actions">
             <button id="grant">Give a word</button>
+            <button id="super-tap" type="button">Super tap</button>
             <button id="reset">Reset game</button>
         </div>
         <h2>Colour calibration</h2>
@@ -96,6 +97,7 @@
                     audio_unavailable: "Animal Talk could not load its configuration or audio.",
                     unavailable: "Start Animal Talk on the tree, then reload the palettes.",
                     busy: "The tree is busy. Try again when it is idle.",
+                    wrong_phase: "Start a lesson attempt before using Super tap.",
                     all_learned: "The group already knows every word.",
                     progress_unavailable: "The tree could not save the reset."
                 }[result.result] || "The tree rejected the request.";
@@ -189,6 +191,10 @@
     byId("grant").addEventListener("click", () => command("grant", "", result => {
         updateProgress(result);
         status.textContent = "A new word is being revealed on the tree.";
+    }, "admin"));
+    byId("super-tap").addEventListener("click", () => command("super_tap", "", result => {
+        updateProgress(result);
+        status.textContent = "Super tap accepted. This attempt will succeed when the music ends.";
     }, "admin"));
     byId("reset").addEventListener("click", () => {
         if (!window.confirm("Start Animal Talk over and clear the group's learned words?")) return;
