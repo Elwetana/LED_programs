@@ -255,10 +255,10 @@ function mountAnimalTalk(panel) {
         updateActionButtons();
         statusMessage.textContent = {
             lobby: state.learned === state.vocabulary_total ? "You’ve learned every word. Revisit the signs in Vocabulary." :
-                state.players < 2 ? "Teach needs at least two players." :
+                state.players < 2 ? "A lesson needs at least two players." :
                 !state.can_teach ? "There’s no lesson in which everyone can play." :
-                state.can_show ? "Show your clue, Teach a word, or revisit a learned sign." :
-                "You’re helping the group. Teach a word or revisit a learned sign.",
+                state.can_show ? "Show your clue, start a lesson, or revisit a learned sign." :
+                "You’re helping the group. Start a lesson or revisit a learned sign.",
             intro: "The tree is playing the introduction.",
             lesson: state.part_of_lesson ? "Try your pads, watch the demonstration, or start an attempt." :
                 "You’ll get pads in the next lesson.",
@@ -270,7 +270,7 @@ function mountAnimalTalk(panel) {
             reward: "You played it! Listen to the song.",
             result: "Listen to the demonstration or try again.",
             showing: "Watch the tree for the clue.",
-            reveal: "You learned a new word. Watch and listen to the tree.",
+            reveal: "Watch and listen to the tree for your new word.",
             word_preview: "Watch the tree for the learned sign.",
             calibration: "Palette preview in progress."
         }[phase];
@@ -317,7 +317,7 @@ function mountAnimalTalk(panel) {
     const commandErrors = {
         no_alternative: "There’s no other lesson for this group.",
         wrong_phase: "That action is unavailable right now.",
-        waiting_for_players: "Teach needs at least two joined players.",
+        waiting_for_players: "A lesson needs at least two joined players.",
         busy: "The tree is busy. Wait until it’s ready.",
         all_learned: "You’ve already learned every word.",
         no_round: "There’s no lesson in which everyone can play.",

@@ -5,7 +5,7 @@ export default `
         <summary>Rules</summary>
         <ul>
             <li><strong>Show</strong> displays your clue on the tree for everyone.</li>
-            <li><strong>Teach</strong> plays a melody. After four ticks, play it together to learn a word.</li>
+            <li><strong>Lesson</strong> lets you hear a melody. After the count-in, play it together to learn a word.</li>
             <li><strong>Vocabulary</strong> lets everyone look up and show the signs you’ve learned.</li>
         </ul>
         <p id="group-rules" hidden>
@@ -28,7 +28,7 @@ export default `
     </form>
     <div id="actions" hidden>
         <button id="show">Show</button>
-        <button id="teach">Teach</button>
+        <button id="teach">Lesson</button>
     </div>
     <p id="notice" role="status" hidden></p>
     <div id="prompts" hidden>
