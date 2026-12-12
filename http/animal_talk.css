@@ -6,6 +6,22 @@ body.animal-talk-page {
 }
 .animal-talk-page main { max-width: 32rem; margin: 0 auto; padding: 1.5rem; }
 .animal-talk-page a { color: #c9efda; }
+.animal-talk-heading {
+    display: flex;
+    align-items: baseline;
+    gap: .55rem;
+    font-size: clamp(1.25rem, 8vw, 2.2rem);
+    white-space: nowrap;
+}
+#animal-talk-animal {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+    color: #b6cabc;
+    font-size: .55em;
+    font-weight: 500;
+}
 animal-talk-panel { display: block; }
 #animal-talk { box-sizing: border-box; max-width: 32rem; margin: 0 auto; }
 #animal-talk button {
@@ -90,12 +106,13 @@ animal-talk-panel { display: block; }
 #animal-talk .performance-track {
     --performance-label-width: 4.25rem;
     --performance-lane-height: 32px;
+    --performance-note-height: 26px;
     position: relative;
     min-width: 100%;
 }
 #animal-talk .performance-beats {
     position: absolute;
-    inset: 0 24px 0 var(--performance-label-width);
+    inset: 0 var(--performance-default-width) 0 var(--performance-label-width);
     background-image: linear-gradient(to right, #d2e7d52b 1px, transparent 1px);
     background-size: var(--performance-beat-spacing) 100%;
     background-position-x: var(--performance-beat-origin);
@@ -125,8 +142,8 @@ animal-talk-panel { display: block; }
     left: var(--performance-x);
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 26px;
+    width: var(--performance-width);
+    height: var(--performance-note-height);
     border-radius: .2rem;
     background: var(--performance-note-colour);
     color: white;
@@ -136,6 +153,16 @@ animal-talk-panel { display: block; }
 }
 #animal-talk .performance-note.is-mine {
     box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #162018;
+}
+#animal-talk .performance-note.shared-onset::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    height: calc(var(--performance-tie-lanes) * var(--performance-lane-height) - var(--performance-note-height));
+    width: 1px;
+    background: #d2e7d580;
+    pointer-events: none;
 }
 #animal-talk #leave { margin-top: 1rem; }
 #animal-talk #prompts, #animal-talk #actions { margin-bottom: .75rem; }

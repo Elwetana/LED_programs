@@ -1,4 +1,5 @@
-const NOTE_WIDTH = 24;
+const NOTE_WIDTH = 36;
+const MIN_NOTE_WIDTH = 20;
 const NOTE_GAP = 3;
 const EDGE_SPACE = 4;
 
@@ -7,6 +8,7 @@ export function createPerformanceFeedback(section) {
     const track = section.querySelector(".performance-track");
     const expected = track.querySelector(".performance-expected .performance-notes");
     const played = track.querySelector(".performance-played .performance-notes");
+    track.style.setProperty("--performance-default-width", NOTE_WIDTH + "px");
     let currentReport;
     let currentPlayer;
     let laidOutWidth;
@@ -29,15 +31,27 @@ export function createPerformanceFeedback(section) {
     });
 
     function renderRow(row, events, start, scale) {
-        const laneEnds = [];
-        const notes = document.createDocumentFragment();
-        for (const event of events) {
-            const x = EDGE_SPACE + (event.frame - start) * scale;
-            // Stacked notes keep the exact same horizontal onset.
-            let lane = laneEnds.findIndex(end => end <= x);
-            if (lane < 0) lane = laneEnds.length;
-            laneEnds[lane] = x + NOTE_WIDTH + NOTE_GAP;
+        const positions = events.map(event => ({
+            event,
+            x: EDGE_SPACE + (event.frame - start) * scale,
+            width: NOTE_WIDTH
+        }));
+        const laneTails = [];
+        let lastOnset;
+        // Pack by onset but render in arrival order, including for equal onsets.
+        for (const position of [...positions].sort((a, b) => a.x - b.x)) {
+            let lane = laneTails.findIndex(tail => tail.x + MIN_NOTE_WIDTH + NOTE_GAP <= position.x);
+            if (lane < 0) lane = laneTails.length;
+            const tail = laneTails[lane];
+            if (tail) tail.width = Math.min(NOTE_WIDTH, position.x - tail.x - NOTE_GAP);
+            position.lane = lane;
+            if (lastOnset?.x === position.x) position.tieLanes = lane - lastOnset.lane;
+            laneTails[lane] = position;
+            lastOnset = position;
+        }
 
+        const notes = document.createDocumentFragment();
+        for (const {event, x, width, lane, tieLanes} of positions) {
             const note = document.createElement("li");
             note.className = "performance-note";
             note.classList.toggle("is-mine", event.player === currentPlayer);
@@ -46,12 +60,17 @@ export function createPerformanceFeedback(section) {
             note.dataset.lane = lane;
             note.textContent = event.number;
             note.style.setProperty("--performance-x", x + "px");
+            note.style.setProperty("--performance-width", width + "px");
             note.style.setProperty("--performance-lane", lane);
             note.style.setProperty("--performance-note-colour", event.colour);
+            if (tieLanes) {
+                note.classList.add("shared-onset");
+                note.style.setProperty("--performance-tie-lanes", tieLanes);
+            }
             if (event.player === currentPlayer) note.setAttribute("aria-label", event.number + ", your note");
             notes.append(note);
         }
-        row.style.setProperty("--performance-lanes", Math.max(1, laneEnds.length));
+        row.style.setProperty("--performance-lanes", Math.max(1, laneTails.length));
         row.replaceChildren(notes);
     }
 

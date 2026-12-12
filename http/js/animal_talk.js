@@ -10,6 +10,7 @@ function randomHex(length) {
 }
 
 function mountAnimalTalk(panel) {
+    const animalName = document.getElementById("animal-talk-animal");
     const statusMessage = panel.querySelector("#status");
     const joinForm = panel.querySelector("#join-form");
     const prompt = panel.querySelector("#join-prompt");
@@ -196,6 +197,13 @@ function mountAnimalTalk(panel) {
     }
 
 
+    function showAnimal(name = "") {
+        if (!animalName || animalName.textContent === name) return;
+        animalName.textContent = name;
+        animalName.title = name;
+        animalName.hidden = !name;
+    }
+
     function showState(result) {
         if (result.result === "unavailable" && state) {
             actionUnavailable = true;
@@ -209,6 +217,7 @@ function mountAnimalTalk(panel) {
             state = null;
             reportRequest = null;
             updatePerformance();
+            showAnimal();
             const mayJoin = joinInfo && ["join_required", "full"].includes(result.result);
             joinForm.hidden = !mayJoin;
             start.hidden = !standalone || result.result !== "unavailable";
@@ -229,6 +238,7 @@ function mountAnimalTalk(panel) {
 
         if (state && BigInt(result.revision) < BigInt(state.revision)) return;
         state = result;
+        showAnimal(state.can_show ? sessionStorage.getItem(answerKey) || "" : "");
         watchState();
         updatePerformance();
         fetchRoundReport();
@@ -421,6 +431,7 @@ function mountAnimalTalk(panel) {
             state = null;
             reportRequest = null;
             updatePerformance();
+            showAnimal();
             ++revision;
             stopWatching();
             return;
