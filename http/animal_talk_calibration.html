@@ -120,8 +120,9 @@
         byId("second-rgb").textContent = iniRgb(second.value);
     }
 
-    function preview(a, b) {
+    function preview(a, b, onSuccess) {
         command("preview", a.slice(1) + " " + b.slice(1), () => {
+            onSuccess?.();
             status.textContent = "Showing " + (a === b ? iniRgb(a) : iniRgb(a) + " and " + iniRgb(b)) +
                 " for " + previewMs / 1000 + " seconds.";
         });
@@ -141,7 +142,12 @@
             rgb.className = "rgb";
             rgb.textContent = iniRgb(colour.rgb);
             button.append(chip, colour.name, rgb);
-            button.addEventListener("click", () => preview(colour.rgb, colour.rgb));
+            button.addEventListener("click", () => preview(colour.rgb, colour.rgb, () => {
+                first.value = colour.rgb;
+                byId("first-swatch").value = colour.rgb;
+                alternating.checked = false;
+                showEditor();
+            }));
             byId(id).append(button);
 
             for (const slot of ["first", "second"]) {
