@@ -1,6 +1,6 @@
 export const sources = [];
 
-// A source can supply createControls(context) for the menu or createScreen(context) for its own screen.
+// A source can supply menu controls, an in-page screen, or a dedicated page URL.
 export function registerSources(...definitions) {
     sources.push(...definitions);
 }

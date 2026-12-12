@@ -161,7 +161,8 @@ function selectSource(source, launch) {
         updateMenu();
         await source.afterSelect?.({state, request});
         if (intent !== selection) return;
-        if (source.createScreen) openScreen(source, launch);
+        if (source.page) location.assign(source.page);
+        else if (source.createScreen) openScreen(source, launch);
         else if (!workspace.hidden && matchMedia("(max-width: 719px)").matches) {
             workspace.scrollIntoView({block: "nearest"});
         }

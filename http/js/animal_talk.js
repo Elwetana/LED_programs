@@ -433,8 +433,5 @@ registerSources({
     label: "Animal Talk",
     group: "Games",
     accent: "#bbdf9e",
-    createScreen() {
-        const panel = document.createElement("animal-talk-panel");
-        return {element: panel, setActive: active => panel.toggleAttribute("active", active)};
-    }
+    page: "/animal_talk.html"
 });
