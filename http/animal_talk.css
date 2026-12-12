@@ -77,7 +77,16 @@ animal-talk-panel { display: block; }
     color: #b6cabc;
     font-size: .85rem;
 }
-#animal-talk .performance-scroll { overflow-x: auto; }
+#animal-talk .performance-scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+#animal-talk .performance-scroll::-webkit-scrollbar { display: none; }
+#animal-talk .performance-scroll.is-scrollable {
+    cursor: grab;
+    user-select: none;
+}
+#animal-talk .performance-scroll.is-dragging { cursor: grabbing; }
 #animal-talk .performance-track {
     --performance-label-width: 4.25rem;
     --performance-lane-height: 32px;

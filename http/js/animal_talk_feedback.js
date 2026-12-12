@@ -10,6 +10,23 @@ export function createPerformanceFeedback(section) {
     let currentReport;
     let currentPlayer;
     let laidOutWidth;
+    let drag;
+
+    scroll.addEventListener("pointerdown", event => {
+        // Touchscreens already pan overflow containers and keep native momentum.
+        if (event.pointerType === "touch" || event.button !== 0 || drag || scroll.scrollWidth <= scroll.clientWidth) return;
+        drag = {pointer: event.pointerId, x: event.clientX, left: scroll.scrollLeft};
+        scroll.setPointerCapture(event.pointerId);
+        scroll.classList.add("is-dragging");
+    });
+    scroll.addEventListener("pointermove", event => {
+        if (drag?.pointer === event.pointerId) scroll.scrollLeft = drag.left + drag.x - event.clientX;
+    });
+    scroll.addEventListener("lostpointercapture", event => {
+        if (drag?.pointer !== event.pointerId) return;
+        drag = undefined;
+        scroll.classList.remove("is-dragging");
+    });
 
     function renderRow(row, events, start, scale) {
         const laneEnds = [];
@@ -70,6 +87,7 @@ export function createPerformanceFeedback(section) {
         track.style.setProperty("--performance-beat-origin", (EDGE_SPACE + (-start * scale) % beatSpacing) + "px");
         renderRow(expected, timeline.expected, start, scale);
         renderRow(played, timeline.played, start, scale);
+        scroll.classList.toggle("is-scrollable", scroll.scrollWidth > laidOutWidth);
     }
 
     new ResizeObserver(layout).observe(scroll);
