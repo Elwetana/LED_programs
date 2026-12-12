@@ -1,4 +1,5 @@
 import panelMarkup from "./animal_talk_panel.js";
+import { createPerformanceFeedback } from "./animal_talk_feedback.js";
 import { loadStylesheet, registerSources } from "./tree_sources.js";
 
 loadStylesheet("../animal_talk.css", import.meta.url);
@@ -35,6 +36,7 @@ function mountAnimalTalk(panel) {
     const teach = panel.querySelector("#teach");
     const cancel = panel.querySelector("#cancel");
     const notice = panel.querySelector("#notice");
+    const showPerformance = createPerformanceFeedback(panel.querySelector("#performance-feedback"));
     const vocabulary = panel.querySelector("#vocabulary");
     const words = panel.querySelector("#words");
     const wordsEmpty = panel.querySelector("#words-empty");
@@ -52,7 +54,8 @@ function mountAnimalTalk(panel) {
     let actionUnavailable = false;
     let revision = 0;
     let reportedRound = "0";
-    let reporting = false;
+    let roundReport = null;
+    let reportRequest = null;
     let vocabularyRevision = null;
     let vocabularyLoading = false;
 
@@ -155,20 +158,38 @@ function mountAnimalTalk(panel) {
         }
     }
 
-    async function logRound(status) {
-        const {round_id: roundId, phase} = status;
-        if (!roundId || roundId === "0" || roundId === reportedRound || reporting ||
+    function updatePerformance() {
+        if (roundReport?.round_id !== state?.round_id) roundReport = null;
+        const failure = state?.part_of_lesson && roundReport?.timeline && !roundReport.score.success ? roundReport : null;
+        const visible = Boolean(failure && ["result", "ready"].includes(state.phase));
+        showPerformance(failure, state?.player, visible);
+    }
+
+    async function fetchRoundReport() {
+        const {round_id: roundId, phase} = state;
+        if (!roundId || roundId === "0" || roundReport || reportRequest?.roundId === roundId ||
             phase === "count_in" || phase === "response") return;
 
-        reporting = true;
+        const request = {roundId};
+        reportRequest = request;
         try {
-            const report = await command("report");
-            if (report.round_id === roundId && ["complete", "cancelled"].includes(report.result)) {
-                reportedRound = roundId;
-                console.info("Animal Talk round", report);
+            for (const delay of [0, 150, 350, 700]) {
+                if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+                if (!active || reportRequest !== request || state?.round_id !== roundId) return;
+                const report = await command("report");
+                if (!active || reportRequest !== request || state?.round_id !== roundId) return;
+                if (report.round_id === roundId && ["complete", "cancelled"].includes(report.result)) {
+                    roundReport = report;
+                    if (reportedRound !== roundId) {
+                        reportedRound = roundId;
+                        console.info("Animal Talk round", report);
+                    }
+                    updatePerformance();
+                    return;
+                }
             }
         } finally {
-            reporting = false;
+            if (reportRequest === request) reportRequest = null;
         }
     }
 
@@ -184,6 +205,8 @@ function mountAnimalTalk(panel) {
         if (result.result !== "ok") {
             stopWatching();
             state = null;
+            reportRequest = null;
+            updatePerformance();
             const mayJoin = joinInfo && ["join_required", "full"].includes(result.result);
             joinForm.hidden = !mayJoin;
             start.hidden = !standalone || result.result !== "unavailable";
@@ -205,7 +228,8 @@ function mountAnimalTalk(panel) {
         if (state && BigInt(result.revision) < BigInt(state.revision)) return;
         state = result;
         watchState();
-        logRound(state);
+        updatePerformance();
+        fetchRoundReport();
         const phase = state.phase;
         joinForm.hidden = start.hidden = retry.hidden = true;
         replayIntro.hidden = !state.has_intro;
@@ -213,7 +237,7 @@ function mountAnimalTalk(panel) {
         padGroup.hidden = !state.part_of_lesson;
         for (const [index, pad] of pads.entries()) {
             const assignment = state.pads?.[index];
-            const note = assignment?.note;
+            const note = assignment?.number ?? assignment?.note;
             pad.hidden = !note;
             // Count-in taps still reach the controller as the first beat starts.
             pad.disabled = pad.hidden || !["lesson", "ready", "count_in", "response", "result"].includes(phase);
@@ -242,7 +266,7 @@ function mountAnimalTalk(panel) {
             response: state.part_of_lesson ? "Your turn." : "A lesson is in progress. You can play in the next one.",
             feedback: "Listen for the result.",
             reward: "You played it! Listen to the song.",
-            result: "Some notes were missed. You can hear the demonstration or try again.",
+            result: "Listen to the demonstration or try again.",
             showing: "Watch the tree for the clue.",
             reveal: "You learned a new word. Watch and listen to the tree.",
             word_preview: "Watch the tree for the learned sign.",
@@ -391,6 +415,8 @@ function mountAnimalTalk(panel) {
         if (!enabled) {
             active = false;
             state = null;
+            reportRequest = null;
+            updatePerformance();
             ++revision;
             stopWatching();
             return;

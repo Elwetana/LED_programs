@@ -68,6 +68,66 @@ animal-talk-panel { display: block; }
     filter: brightness(1.3);
     opacity: 1;
 }
+#animal-talk #performance-feedback { margin: 0 0 .75rem; }
+#animal-talk #performance-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    margin: 0 0 .3rem;
+    color: #b6cabc;
+    font-size: .85rem;
+}
+#animal-talk .performance-scroll { overflow-x: auto; }
+#animal-talk .performance-track {
+    --performance-label-width: 4.25rem;
+    --performance-lane-height: 32px;
+    position: relative;
+    min-width: 100%;
+}
+#animal-talk .performance-beats {
+    position: absolute;
+    inset: 0 24px 0 var(--performance-label-width);
+    background-image: linear-gradient(to right, #d2e7d52b 1px, transparent 1px);
+    background-size: var(--performance-beat-spacing) 100%;
+    background-position-x: var(--performance-beat-origin);
+}
+#animal-talk .performance-row {
+    display: grid;
+    grid-template-columns: var(--performance-label-width) 1fr;
+    position: relative;
+}
+#animal-talk .performance-row + .performance-row { border-top: 1px solid #d2e7d525; }
+#animal-talk .performance-label {
+    box-sizing: border-box;
+    padding-top: .35rem;
+    color: #b6cabc;
+    font-size: .8rem;
+}
+#animal-talk .performance-notes {
+    position: relative;
+    min-height: calc(var(--performance-lanes, 1) * var(--performance-lane-height));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+#animal-talk .performance-note {
+    position: absolute;
+    top: calc(.1875rem + var(--performance-lane) * var(--performance-lane-height));
+    left: var(--performance-x);
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 26px;
+    border-radius: .2rem;
+    background: var(--performance-note-colour);
+    color: white;
+    text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000;
+    font-size: .8rem;
+    font-weight: 700;
+}
+#animal-talk .performance-note.is-mine {
+    box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3px #162018;
+}
 #animal-talk #leave { margin-top: 1rem; }
 #animal-talk #prompts, #animal-talk #actions { margin-bottom: .75rem; }
 #animal-talk #vocabulary { margin-top: 1rem; }

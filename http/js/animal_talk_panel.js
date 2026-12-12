@@ -36,6 +36,25 @@ export default `
         <button id="play">Let's play</button>
         <button id="cancel">End lesson</button>
     </div>
+    <section id="performance-feedback" aria-label="Performance feedback" hidden>
+        <p id="performance-summary">
+            <span id="performance-group"></span>
+            <span id="performance-you"></span>
+        </p>
+        <div class="performance-scroll" role="region" aria-label="Performance timeline" tabindex="0">
+            <div class="performance-track">
+                <div class="performance-beats" aria-hidden="true"></div>
+                <div class="performance-row performance-expected">
+                    <span class="performance-label">Expected</span>
+                    <ol class="performance-notes" aria-label="Expected notes"></ol>
+                </div>
+                <div class="performance-row performance-played">
+                    <span class="performance-label">Played</span>
+                    <ol class="performance-notes" aria-label="Played notes"></ol>
+                </div>
+            </div>
+        </div>
+    </section>
     <div id="pads" aria-label="Your notes" role="group" hidden>
         <button class="note-pad" type="button" hidden></button>
         <button class="note-pad" type="button" hidden></button>
