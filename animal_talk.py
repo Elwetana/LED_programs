@@ -11,7 +11,7 @@ import zmq
 ACTIONS = {
     "/animal_talk/" + action: action
     for action in ("start", "join", "status", "tap", "tap/1", "tap/2", "leave", "show", "teach",
-                   "vocabulary", "demo", "play", "intro", "cancel", "report")
+                   "vocabulary", "demo", "play", "different_lesson", "intro", "cancel", "report")
 }
 TOOL_COMMANDS = {
     "/animal_talk/join_info": "join_info",
@@ -46,6 +46,7 @@ RESULT_STATUS = {
     "busy": HTTPStatus.CONFLICT,
     "all_learned": HTTPStatus.CONFLICT,
     "no_round": HTTPStatus.CONFLICT,
+    "no_alternative": HTTPStatus.CONFLICT,
     "word_not_learned": HTTPStatus.NOT_FOUND,
     "clue_not_found": HTTPStatus.NOT_FOUND,
     "no_clue": HTTPStatus.CONFLICT,

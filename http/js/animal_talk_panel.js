@@ -34,6 +34,7 @@ export default `
     <div id="prompts" hidden>
         <button id="demo">Play demonstration</button>
         <button id="play">Let's play</button>
+        <button id="different-lesson">Different lesson</button>
         <button id="cancel">End lesson</button>
     </div>
     <section id="performance-feedback" aria-label="Performance feedback" hidden>

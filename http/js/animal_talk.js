@@ -31,6 +31,7 @@ function mountAnimalTalk(panel) {
     const prompts = panel.querySelector("#prompts");
     const demo = panel.querySelector("#demo");
     const play = panel.querySelector("#play");
+    const differentLesson = panel.querySelector("#different-lesson");
     const actions = panel.querySelector("#actions");
     const show = panel.querySelector("#show");
     const teach = panel.querySelector("#teach");
@@ -118,6 +119,7 @@ function mountAnimalTalk(panel) {
         replayIntro.disabled = busy || !inLobby;
         show.disabled = busy || !inLobby || !state.can_show;
         teach.disabled = busy || !inLobby || !state.can_teach || state.learned === state.vocabulary_total;
+        differentLesson.disabled = busy || !state?.can_change_lesson;
         for (const button of words.querySelectorAll("button")) button.disabled = busy || !inLobby;
     }
 
@@ -313,6 +315,7 @@ function mountAnimalTalk(panel) {
     }
 
     const commandErrors = {
+        no_alternative: "There’s no other lesson for this group.",
         wrong_phase: "That action is unavailable right now.",
         waiting_for_players: "Teach needs at least two joined players.",
         busy: "The tree is busy. Wait until it’s ready.",
@@ -398,6 +401,7 @@ function mountAnimalTalk(panel) {
     start.addEventListener("click", activate);
     demo.addEventListener("click", () => run("demo"));
     play.addEventListener("click", () => run("play"));
+    differentLesson.addEventListener("click", () => run("different_lesson"));
     show.addEventListener("click", () => run("show"));
     teach.addEventListener("click", () => run("teach"));
     cancel.addEventListener("click", () => run("cancel"));
