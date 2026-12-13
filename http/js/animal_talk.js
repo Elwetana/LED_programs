@@ -291,6 +291,7 @@ function mountAnimalTalk(panel) {
         if (!vocabulary.open || !state || vocabularyLoading || vocabularyRevision === state.vocabulary_revision) return;
         vocabularyLoading = true;
         const before = revision;
+        const requestedVocabulary = state.vocabulary_revision;
         try {
             const result = await command("vocabulary");
             if (before !== revision || !state || result.result !== "ok") return;
@@ -299,28 +300,32 @@ function mountAnimalTalk(panel) {
             wordsEmpty.hidden = result.words.length > 0;
             for (const word of result.words) {
                 const item = document.createElement("li");
-                const solid = word.colours[0].rgb === word.colours[1].rgb;
-                for (const colour of solid ? word.colours.slice(0, 1) : word.colours) {
+                const swatches = document.createElement("span");
+                swatches.className = "word-colours";
+                swatches.setAttribute("aria-hidden", "true");
+                for (const colour of word.colours) {
                     const swatch = document.createElement("span");
                     swatch.className = "swatch";
                     swatch.style.backgroundColor = colour.display_rgb ?? colour.rgb;
-                    swatch.setAttribute("aria-hidden", "true");
-                    item.append(swatch);
+                    swatches.append(swatch);
                 }
-                const names = solid ? word.colours[0].name : word.colours.map(colour => colour.name).join(" + ");
+                const names = [...new Set(word.colours.map(colour => colour.name))].join(" + ");
                 const gloss = document.createElement("strong");
                 gloss.textContent = word.gloss;
+                const label = document.createElement("span");
+                label.append(gloss, " (" + names + ")");
                 const replay = document.createElement("button");
                 replay.type = "button";
-                replay.textContent = "Show on tree";
-                replay.setAttribute("aria-label", "Show " + word.gloss + " on the tree");
                 replay.disabled = busy || state.phase !== "lobby";
                 replay.addEventListener("click", () => run("word/" + encodeURIComponent(word.id)));
-                item.append(gloss, " (" + names + ")", replay);
+                replay.append(swatches, label);
+                item.append(replay);
                 words.append(item);
             }
         } finally {
             vocabularyLoading = false;
+            if (state && state.vocabulary_revision !== requestedVocabulary)
+                updateVocabulary();
         }
     }
 

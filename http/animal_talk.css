@@ -168,15 +168,26 @@ animal-talk-panel { display: block; }
 #animal-talk #prompts, #animal-talk #actions { margin-bottom: .75rem; }
 #animal-talk #vocabulary { margin-top: 1rem; }
 #animal-talk #vocabulary summary { cursor: pointer; }
-#animal-talk #words { padding-left: 1.25rem; }
+#animal-talk #words { padding: 0; list-style: none; }
 #animal-talk #words li { margin: .4rem 0; }
-#animal-talk #words button { margin-left: .5rem; padding: .3rem .6rem; }
+#animal-talk #words button {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: .3rem .6rem;
+    text-align: left;
+}
+#animal-talk #words button:disabled {
+    opacity: 1;
+    background: transparent;
+    border-color: transparent;
+}
+#animal-talk .word-colours { display: flex; flex: none; gap: .25rem; }
 #animal-talk .swatch {
-    display: inline-block;
     width: 1rem;
     height: 1rem;
     border: 1px solid currentColor;
     border-radius: .2rem;
-    margin-right: .25rem;
-    vertical-align: middle;
 }
