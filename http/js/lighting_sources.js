@@ -90,6 +90,10 @@ registerSources(
         {id: "sledges", label: "Sledges"}, {id: "valeria", label: "Valerie"},
         {id: "random", label: "Random"}, {id: "debug", label: "Debug"}
     ]},
-    {id: "disco", label: "Music", accent: "#c5a6ec"},
+    {id: "disco", label: "Music", accent: "#c5a6ec", modes: [
+        {id: "line", label: "Line In (3.5 mm)"},
+        {id: "digital", label: "Digital"},
+        {id: "auto", label: "Auto"}
+    ]},
     {id: "off", label: "Off", accent: "#89988d"}
 );
